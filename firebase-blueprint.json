@@ -1,0 +1,270 @@
+{
+  "entities": {
+    "StoreConfig": {
+      "title": "StoreConfig",
+      "description": "Public storefront appearance, vivid color theme, boutique contact info, and multi-platform SEO settings.",
+      "type": "object",
+      "properties": {
+        "appearance": {
+          "type": "object",
+          "description": "Visual appearance, brand identity, theme colors, hero, lookbook, boutique media, and WhatsApp settings."
+        },
+        "seo": {
+          "type": "object",
+          "description": "Multi-platform SEO title, meta description, keywords, social URLs, city, currency, and indexing flag."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest store configuration update."
+        }
+      },
+      "required": ["appearance", "seo", "updatedAt"]
+    },
+    "Garment": {
+      "title": "Garment",
+      "description": "Women's fashion product listing with SKU, pricing, colors, per-size stock matrix, and photos/videos.",
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Vestidos", "Abrigos y Chaquetas", "Conjuntos y Blusas", "Punto y Faldas"]
+        },
+        "price": {
+          "type": "number"
+        },
+        "compareAtPrice": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "details": {
+          "type": "array",
+          "description": "Bounded list (max 15) of garment bullet details."
+        },
+        "composition": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "care": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "colors": {
+          "type": "array",
+          "description": "Bounded list (max 12) of color swatch objects."
+        },
+        "sizes": {
+          "type": "array",
+          "description": "Bounded list (max 10) of per-size stock entries."
+        },
+        "media": {
+          "type": "array",
+          "description": "Bounded list (max 12) of media asset references."
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "draft"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "sku",
+        "name",
+        "slug",
+        "category",
+        "price",
+        "description",
+        "details",
+        "composition",
+        "care",
+        "colors",
+        "sizes",
+        "media",
+        "featured",
+        "status",
+        "updatedAt"
+      ]
+    },
+    "CloudMedia": {
+      "title": "CloudMedia",
+      "description": "Compressed uploaded storefront or garment photo synced across all devices under Firestore free tier.",
+      "type": "object",
+      "properties": {
+        "dataUrl": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 450000
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/webp", "image/png"]
+        },
+        "alt": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["dataUrl", "mimeType", "alt", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer purchase order containing PII isolated strictly to the order owner and verified store admin.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "customerEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "customerPhone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "shippingAddress": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 240
+        },
+        "shippingCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["card", "cod"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "shipped", "completed", "cancelled"]
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list (max 25) of ordered garment items."
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "shipping": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "customerName",
+        "customerEmail",
+        "customerPhone",
+        "shippingAddress",
+        "shippingCity",
+        "paymentMethod",
+        "status",
+        "items",
+        "subtotal",
+        "shipping",
+        "total",
+        "createdAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Trusted store administrator entry managed exclusively by the bootstrapped store owner.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/store/{configId}": {
+      "schema": {
+        "$ref": "#/entities/StoreConfig"
+      },
+      "description": "Singleton public storefront configuration document (/store/main) readable by all visitors and writable only by verified admins."
+    },
+    "/garments/{garmentId}": {
+      "schema": {
+        "$ref": "#/entities/Garment"
+      },
+      "description": "Women's clothing catalog documents. Published garments are publicly readable; drafts and writes are restricted to verified admins."
+    },
+    "/media/{mediaId}": {
+      "schema": {
+        "$ref": "#/entities/CloudMedia"
+      },
+      "description": "Compressed uploaded garment and storefront images readable by direct document ID and writable only by verified admins."
+    },
+    "/orders/{orderId}": {
+      "schema": {
+        "$ref": "#/entities/Order"
+      },
+      "description": "Customer orders containing PII. Readable only by the authenticated owner or verified store admin."
+    },
+    "/admins/{adminUid}": {
+      "schema": {
+        "$ref": "#/entities/AdminMember"
+      },
+      "description": "Authorized admin UIDs managed exclusively by the bootstrapped store owner."
+    }
+  }
+}

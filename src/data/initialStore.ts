@@ -1,4 +1,5 @@
 import type { Garment, GarmentColor, SeoConfig, SiteAppearance, StoreState } from '../types/store';
+import { DEFAULT_THEME } from './themes';
 
 export const ASSET_PATHS = {
   hero: '/src/assets/images/hero_atelier_campaign_1796403503817.jpg',
@@ -407,8 +408,8 @@ export const INITIAL_GARMENTS: Garment[] = [
 
 export const INITIAL_APPEARANCE: SiteAppearance = {
   brandName: 'Vera Boutique',
-  announcementText:
-    'Novedades cada semana · Envío exprés gratuito desde 120 € · Atención directa por WhatsApp',
+  theme: DEFAULT_THEME,
+  announcementText: '',
   showAnnouncement: false,
   heroEyebrow: 'Nueva Colección Mujer · Tienda Online',
   heroHeadline: 'Moda femenina actual',

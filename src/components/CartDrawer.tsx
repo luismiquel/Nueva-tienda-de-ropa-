@@ -1,5 +1,6 @@
-import { Check, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
-import { useState } from 'react';
+import type { User } from 'firebase/auth';
+import { Check, LogIn, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { formatCurrency } from '../data/initialStore';
 import type { CartItem, OrderRecord, SeoConfig } from '../types/store';
 
@@ -11,6 +12,8 @@ interface CartDrawerProps {
   freeShippingThreshold: number;
   shippingCost: number;
   whatsappNumber?: string;
+  authUser: User | null;
+  onSignIn: () => Promise<User>;
   onClose: () => void;
   onUpdateQty: (itemId: string, delta: number) => void;
   onRemoveItem: (itemId: string) => void;
@@ -25,6 +28,8 @@ export function CartDrawer({
   freeShippingThreshold,
   shippingCost,
   whatsappNumber,
+  authUser,
+  onSignIn,
   onClose,
   onUpdateQty,
   onRemoveItem,
@@ -39,6 +44,13 @@ export function CartDrawer({
   const [shippingCity, setShippingCity] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'cod'>('card');
   const [formError, setFormError] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
+
+  useEffect(() => {
+    if (!authUser) return;
+    setCustomerName((prev) => prev || authUser.displayName || '');
+    setCustomerEmail((prev) => prev || authUser.email || '');
+  }, [authUser]);
 
   if (!isOpen) return null;
 
@@ -56,10 +68,26 @@ export function CartDrawer({
     onClose();
   };
 
-  const handleSubmitOrder = (e: React.FormEvent) => {
+  const handleGoogleCheckoutSignIn = async () => {
+    setSigningIn(true);
+    setFormError(null);
+    try {
+      await onSignIn();
+    } catch {
+      setFormError('No se pudo iniciar sesión con Google. También puedes hacer tu pedido por WhatsApp.');
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customerName.trim() || !customerEmail.trim() || !shippingAddress.trim() || !shippingCity.trim()) {
       setFormError('Completa todos los campos obligatorios de envío.');
+      return;
+    }
+    if (!authUser) {
+      setFormError('Inicia sesión con Google para guardar tu pedido en la tienda, o envíalo directamente por WhatsApp.');
       return;
     }
     setFormError(null);
@@ -120,7 +148,7 @@ export function CartDrawer({
         {step === 'bag' && (
           <>
             {items.length > 0 && (
-              <div className="border-b border-[#E6E6E2] bg-[#F7F7F5] px-6 py-3 text-xs text-[#454542]">
+              <div className="border-b border-[var(--brand-tint-border)] bg-[var(--brand-tint)] px-6 py-3 text-xs font-medium text-[#4C4248]">
                 {remainingForFree === 0
                   ? 'Envío exprés gratuito aplicado a tu pedido.'
                   : `Añade ${formatCurrency(remainingForFree, currency)} más para disfrutar de envío exprés gratuito.`}
@@ -130,15 +158,15 @@ export function CartDrawer({
             <div className="flex-1 overflow-y-auto px-6 py-5">
               {items.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center text-center">
-                  <ShoppingBag className="h-7 w-7 stroke-[1.4] text-[#686865]" />
-                  <p className="mt-4 font-editorial text-2xl text-[#111111]">Tu bolsa está vacía</p>
-                  <p className="mt-2 max-w-xs text-xs leading-relaxed text-[#686865]">
+                  <ShoppingBag className="h-7 w-7 stroke-[1.5] text-[var(--brand-primary)]" />
+                  <p className="mt-4 font-editorial text-2xl text-[#171216]">Tu bolsa está vacía</p>
+                  <p className="mt-2 max-w-xs text-xs leading-relaxed text-[#5C5158]">
                     Explora la colección y selecciona la talla deseada para añadir prendas a tu pedido.
                   </p>
                   <button
                     type="button"
                     onClick={handleClose}
-                    className="mt-6 h-10 bg-[#111111] px-5 text-xs font-medium text-white hover:bg-[#2A2A28]"
+                    className="mt-6 h-10 bg-[var(--brand-primary)] px-5 text-xs font-semibold text-white hover:bg-[var(--brand-primary-hover)]"
                   >
                     Seguir explorando
                   </button>
@@ -225,7 +253,7 @@ export function CartDrawer({
                 <button
                   type="button"
                   onClick={() => setStep('checkout')}
-                  className="mt-5 h-12 w-full bg-[#111111] text-xs font-medium text-white transition-colors hover:bg-[#2A2A28]"
+                  className="mt-5 h-12 w-full bg-[var(--brand-primary)] text-xs font-semibold text-white transition-colors hover:bg-[var(--brand-primary-hover)]"
                 >
                   Continuar al envío
                 </button>
@@ -241,7 +269,7 @@ export function CartDrawer({
                     )}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-2.5 flex h-11 w-full items-center justify-center gap-2 border border-[#111111] text-xs font-medium text-[#111111] transition-colors hover:bg-[#111111] hover:text-white"
+                    className="mt-2.5 flex h-11 w-full items-center justify-center gap-2 bg-[#15803D] text-xs font-semibold text-white transition-colors hover:bg-[#166534]"
                   >
                     <MessageCircle className="h-4 w-4" />
                     <span>Pedir directamente por WhatsApp</span>
@@ -253,8 +281,24 @@ export function CartDrawer({
         )}
 
         {step === 'checkout' && (
-          <form onSubmit={handleSubmitOrder} className="flex flex-1 flex-col overflow-y-auto">
+          <form onSubmit={(e) => void handleSubmitOrder(e)} className="flex flex-1 flex-col overflow-y-auto">
             <div className="flex-1 space-y-4 px-6 py-6">
+              {!authUser && (
+                <div className="border border-[var(--brand-tint-border)] bg-[var(--brand-tint)] p-4">
+                  <p className="text-xs font-medium text-[#171216]">
+                    Identifícate para registrar tu pedido en la nube
+                  </p>
+                  <button
+                    type="button"
+                    disabled={signingIn}
+                    onClick={() => void handleGoogleCheckoutSignIn()}
+                    className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 bg-[var(--brand-primary)] px-4 text-xs font-semibold text-white hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+                  >
+                    <LogIn className="h-3.5 w-3.5" />
+                    <span>{signingIn ? 'Conectando...' : 'Continuar con Google'}</span>
+                  </button>
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-medium text-[#111111]">Nombre completo</label>
                 <input
@@ -320,8 +364,8 @@ export function CartDrawer({
                     onClick={() => setPaymentMethod('card')}
                     className={`h-10 border text-xs font-medium transition-colors ${
                       paymentMethod === 'card'
-                        ? 'border-[#111111] bg-[#111111] text-white'
-                        : 'border-[#E6E6E2] text-[#111111] hover:border-[#111111]'
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white'
+                        : 'border-[#E6E6E2] text-[#171216] hover:border-[var(--brand-primary)]'
                     }`}
                   >
                     Tarjeta bancaria
@@ -331,8 +375,8 @@ export function CartDrawer({
                     onClick={() => setPaymentMethod('cod')}
                     className={`h-10 border text-xs font-medium transition-colors ${
                       paymentMethod === 'cod'
-                        ? 'border-[#111111] bg-[#111111] text-white'
-                        : 'border-[#E6E6E2] text-[#111111] hover:border-[#111111]'
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white'
+                        : 'border-[#E6E6E2] text-[#171216] hover:border-[var(--brand-primary)]'
                     }`}
                   >
                     Contra reembolso
@@ -362,7 +406,7 @@ export function CartDrawer({
                 </button>
                 <button
                   type="submit"
-                  className="h-11 flex-1 bg-[#111111] text-xs font-medium text-white hover:bg-[#2A2A28]"
+                  className="h-11 flex-1 bg-[var(--brand-primary)] text-xs font-semibold text-white hover:bg-[var(--brand-primary-hover)]"
                 >
                   Confirmar pedido
                 </button>
@@ -374,7 +418,7 @@ export function CartDrawer({
         {step === 'confirmed' && confirmedOrder && (
           <div className="flex flex-1 flex-col justify-between px-6 py-8">
             <div>
-              <div className="flex h-11 w-11 items-center justify-center bg-[#111111] text-white">
+              <div className="flex h-11 w-11 items-center justify-center bg-[var(--brand-primary)] text-white">
                 <Check className="h-5 w-5" />
               </div>
               <p className="mt-5 font-mono text-xs text-[#686865]">
@@ -420,7 +464,7 @@ export function CartDrawer({
             <button
               type="button"
               onClick={handleClose}
-              className="h-12 w-full bg-[#111111] text-xs font-medium text-white hover:bg-[#2A2A28]"
+              className="h-12 w-full bg-[var(--brand-primary)] text-xs font-semibold text-white hover:bg-[var(--brand-primary-hover)]"
             >
               Volver a la tienda
             </button>

@@ -1,5 +1,31 @@
-import { useCallback, useEffect, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import {
+  collection,
+  doc,
+  onSnapshot,
+  query,
+  where,
+} from 'firebase/firestore';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { INITIAL_STORE_STATE, normalizeGarmentColor } from '../data/initialStore';
+import { applyThemeToDocument, DEFAULT_THEME } from '../data/themes';
+import {
+  auth,
+  db,
+  handleFirestoreError,
+  isVerifiedAdminUser,
+  OperationType,
+  signInWithGoogle,
+  signOutUser,
+} from '../lib/firebase';
+import {
+  deleteGarmentFromCloud,
+  saveGarmentToCloud,
+  saveOrderToCloud,
+  saveStoreConfigToCloud,
+  seedStoreStateToCloud,
+  timestampToIso,
+} from '../lib/firestoreStore';
 import { hydrateMediaAsset } from '../lib/mediaStorage';
 import { syncSeoToDocument } from '../lib/seoSync';
 import type {
@@ -37,6 +63,7 @@ function loadInitialState(): StoreState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_STORE_STATE;
     const parsed = JSON.parse(raw) as Partial<StoreState>;
+    const hasTheme = Boolean(parsed.appearance?.theme?.primaryColor);
     return {
       garments:
         Array.isArray(parsed.garments) && parsed.garments.length > 0
@@ -45,6 +72,10 @@ function loadInitialState(): StoreState {
       appearance: {
         ...INITIAL_STORE_STATE.appearance,
         ...(parsed.appearance ?? {}),
+        theme: hasTheme
+          ? { ...DEFAULT_THEME, ...parsed.appearance?.theme }
+          : DEFAULT_THEME,
+        showAnnouncement: false,
       },
       seo: {
         ...INITIAL_STORE_STATE.seo,
@@ -60,8 +91,33 @@ function loadInitialState(): StoreState {
 export function useStoreState() {
   const [state, setState] = useState<StoreState>(() => loadInitialState());
   const [hydrated, setHydrated] = useState(false);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [cloudSynced, setCloudSynced] = useState(false);
+  const [cloudConfigChecked, setCloudConfigChecked] = useState(false);
+  const [cloudConfigExists, setCloudConfigExists] = useState(false);
+  const [cloudError, setCloudError] = useState<string | null>(null);
 
-  // Hydrate any IndexedDB blob URLs on initial mount
+  const stateRef = useRef<StoreState>(state);
+  stateRef.current = state;
+
+  const isAdmin = isVerifiedAdminUser(authUser);
+  const isAdminRef = useRef<boolean>(isAdmin);
+  isAdminRef.current = isAdmin;
+
+  const seededRef = useRef<boolean>(false);
+  const configSaveTimerRef = useRef<number | null>(null);
+
+  // Track Firebase Auth state
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setAuthUser(user);
+      setAuthReady(true);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Hydrate any local IndexedDB or Cloud Media URLs on initial mount
   useEffect(() => {
     let cancelled = false;
 
@@ -85,9 +141,9 @@ export function useStoreState() {
       );
 
       if (!cancelled) {
-        setState({
-          ...current,
-          garments,
+        setState((prev) => ({
+          ...prev,
+          garments: prev.garments.length > 0 ? garments : prev.garments,
           appearance: {
             ...current.appearance,
             heroMedia,
@@ -99,7 +155,7 @@ export function useStoreState() {
             ...current.seo,
             ogImage,
           },
-        });
+        }));
         setHydrated(true);
       }
     }
@@ -110,24 +166,219 @@ export function useStoreState() {
     };
   }, []);
 
-  // Persist to localStorage & sync DOM SEO whenever state changes
+  // Real-time Firestore listener: Public Storefront Config (/store/main)
+  useEffect(() => {
+    const configPath = 'store/main';
+    const unsubscribe = onSnapshot(
+      doc(db, 'store', 'main'),
+      (snap) => {
+        setCloudConfigChecked(true);
+        if (!snap.exists()) {
+          setCloudConfigExists(false);
+          return;
+        }
+        setCloudConfigExists(true);
+        setCloudSynced(true);
+        setCloudError(null);
+        const data = snap.data() as {
+          appearance?: Partial<SiteAppearance>;
+          seo?: Partial<SeoConfig>;
+        };
+
+        void (async () => {
+          const mergedAppearance: SiteAppearance = {
+            ...INITIAL_STORE_STATE.appearance,
+            ...(data.appearance ?? {}),
+            theme: {
+              ...DEFAULT_THEME,
+              ...(data.appearance?.theme ?? {}),
+            },
+            showAnnouncement: false,
+          };
+          const mergedSeo: SeoConfig = {
+            ...INITIAL_STORE_STATE.seo,
+            ...(data.seo ?? {}),
+          };
+
+          const [heroMedia, lookbookMedia, atelierMedia, ogImage, logoMedia] = await Promise.all([
+            hydrateMediaAsset(mergedAppearance.heroMedia),
+            hydrateMediaAsset(mergedAppearance.lookbookMedia),
+            hydrateMediaAsset(mergedAppearance.atelierMedia),
+            hydrateMediaAsset(mergedSeo.ogImage),
+            mergedAppearance.logoMedia
+              ? hydrateMediaAsset(mergedAppearance.logoMedia)
+              : Promise.resolve(undefined),
+          ]);
+
+          setState((prev) => ({
+            ...prev,
+            appearance: {
+              ...mergedAppearance,
+              heroMedia,
+              lookbookMedia,
+              atelierMedia,
+              logoMedia,
+            },
+            seo: {
+              ...mergedSeo,
+              ogImage,
+            },
+          }));
+        })();
+      },
+      (error) => {
+        setCloudError('No se pudo leer la configuración en la nube.');
+        handleFirestoreError(error, OperationType.GET, configPath);
+      }
+    );
+
+    return () => unsubscribe();
+  }, []);
+
+  // Real-time Firestore listener: Garments catalog (/garments)
+  useEffect(() => {
+    if (!authReady) return;
+    const garmentsPath = 'garments';
+    const garmentsSource = isAdmin
+      ? collection(db, 'garments')
+      : query(collection(db, 'garments'), where('status', '==', 'published'));
+
+    const unsubscribe = onSnapshot(
+      garmentsSource,
+      (snap) => {
+        if (snap.empty) {
+          if (cloudConfigExists) {
+            setState((prev) => ({ ...prev, garments: [] }));
+          }
+          return;
+        }
+        setCloudSynced(true);
+        setCloudError(null);
+
+        void (async () => {
+          const loaded = await Promise.all(
+            snap.docs.map(async (docSnap) => {
+              const raw = docSnap.data() as Omit<Garment, 'id' | 'updatedAt'> & {
+                updatedAt?: unknown;
+              };
+              const migrated = migrateGarment({
+                ...raw,
+                id: docSnap.id,
+                updatedAt: timestampToIso(raw.updatedAt),
+              } as Garment);
+              const hydratedMedia = await Promise.all(
+                migrated.media.map((m) => hydrateMediaAsset(m))
+              );
+              return { ...migrated, media: hydratedMedia };
+            })
+          );
+
+          loaded.sort((a, b) => Number(b.featured) - Number(a.featured));
+          setState((prev) => ({
+            ...prev,
+            garments: loaded,
+          }));
+        })();
+      },
+      (error) => {
+        setCloudError('No se pudo leer el catálogo en la nube.');
+        handleFirestoreError(error, OperationType.LIST, garmentsPath);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [authReady, isAdmin, cloudConfigExists]);
+
+  // Real-time Firestore listener: Orders (/orders) — strictly authenticated & verified users
+  useEffect(() => {
+    if (!authReady || !authUser || !authUser.emailVerified) return;
+    const ordersPath = 'orders';
+    const ordersSource = isAdmin
+      ? collection(db, 'orders')
+      : query(collection(db, 'orders'), where('userId', '==', authUser.uid));
+
+    const unsubscribe = onSnapshot(
+      ordersSource,
+      (snap) => {
+        const orders: OrderRecord[] = snap.docs
+          .map((docSnap) => {
+            const raw = docSnap.data() as Omit<OrderRecord, 'id' | 'createdAt'> & {
+              createdAt?: unknown;
+            };
+            return {
+              ...raw,
+              id: docSnap.id,
+              createdAt: timestampToIso(raw.createdAt),
+            };
+          })
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+        setState((prev) => ({
+          ...prev,
+          orders,
+        }));
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, ordersPath);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [authReady, authUser, isAdmin]);
+
+  // Auto-seed initial catalog & storefront config on first verified admin sign-in when cloud is empty
+  useEffect(() => {
+    if (!authReady || !isAdmin || !cloudConfigChecked || cloudConfigExists || seededRef.current) {
+      return;
+    }
+    seededRef.current = true;
+    void seedStoreStateToCloud(stateRef.current)
+      .then(() => {
+        setCloudConfigExists(true);
+        setCloudSynced(true);
+        setCloudError(null);
+      })
+      .catch((err) => {
+        seededRef.current = false;
+        setCloudError(err instanceof Error ? err.message : 'Error sincronizando tienda inicial.');
+      });
+  }, [authReady, isAdmin, cloudConfigChecked, cloudConfigExists]);
+
+  // Apply live CSS theme variables immediately and on any color change
+  useEffect(() => {
+    applyThemeToDocument(state.appearance.theme ?? DEFAULT_THEME);
+  }, [state.appearance.theme]);
+
+  // Persist local cache & sync DOM SEO whenever state changes
   useEffect(() => {
     if (!hydrated) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // Ignore storage quota issues for JSON metadata; large binaries stay in IndexedDB
+      // Ignore storage quota issues for JSON metadata
     }
     syncSeoToDocument(state.seo, state.appearance, state.garments);
   }, [state, hydrated]);
 
+  const scheduleCloudConfigSave = useCallback((appearance: SiteAppearance, seo: SeoConfig) => {
+    if (!isAdminRef.current) return;
+    if (configSaveTimerRef.current) {
+      window.clearTimeout(configSaveTimerRef.current);
+    }
+    configSaveTimerRef.current = window.setTimeout(() => {
+      void saveStoreConfigToCloud(appearance, seo).catch((err) => {
+        setCloudError(err instanceof Error ? err.message : 'Error guardando configuración.');
+      });
+    }, 450);
+  }, []);
+
   const upsertGarment = useCallback((garment: Garment) => {
+    const updatedGarment: Garment = {
+      ...garment,
+      updatedAt: new Date().toISOString(),
+    };
     setState((prev) => {
       const exists = prev.garments.some((g) => g.id === garment.id);
-      const updatedGarment: Garment = {
-        ...garment,
-        updatedAt: new Date().toISOString(),
-      };
       return {
         ...prev,
         garments: exists
@@ -135,45 +386,54 @@ export function useStoreState() {
           : [updatedGarment, ...prev.garments],
       };
     });
+    if (isAdminRef.current) {
+      void saveGarmentToCloud(updatedGarment).catch((err) => {
+        setCloudError(err instanceof Error ? err.message : 'Error guardando prenda en la nube.');
+      });
+    }
   }, []);
 
   const duplicateGarment = useCallback((garmentId: string) => {
-    setState((prev) => {
-      const source = prev.garments.find((g) => g.id === garmentId);
-      if (!source) return prev;
-      const copy: Garment = {
-        ...source,
-        id: `g-${Date.now()}`,
-        sku: `${source.sku}-CP`,
-        name: `${source.name} (Copia)`,
-        slug: `${source.slug}-copia-${Date.now().toString().slice(-3)}`,
-        status: 'draft',
-        sizes: source.sizes.map((s) => ({ ...s })),
-        colors: source.colors.map((c) => ({ ...c })),
-        details: [...source.details],
-        media: source.media.map((m, idx) => ({ ...m, id: `${m.id}-cp-${idx}-${Date.now()}` })),
-        updatedAt: new Date().toISOString(),
-      };
-      return {
-        ...prev,
-        garments: [copy, ...prev.garments],
-      };
-    });
+    const source = stateRef.current.garments.find((g) => g.id === garmentId);
+    if (!source) return;
+    const suffix = Date.now().toString().slice(-4);
+    const copy: Garment = {
+      ...source,
+      id: `g-${Date.now()}`,
+      sku: `${source.sku}-${suffix}`.slice(0, 40),
+      name: `${source.name} (Copia)`.slice(0, 140),
+      slug: `${source.slug}-${suffix}`.slice(0, 150),
+      status: 'draft',
+      updatedAt: new Date().toISOString(),
+    };
+    setState((prev) => ({
+      ...prev,
+      garments: [copy, ...prev.garments],
+    }));
+    if (isAdminRef.current) {
+      void saveGarmentToCloud(copy).catch((err) => {
+        setCloudError(err instanceof Error ? err.message : 'Error duplicando prenda.');
+      });
+    }
   }, []);
 
   const toggleGarmentStatus = useCallback((garmentId: string) => {
+    const target = stateRef.current.garments.find((g) => g.id === garmentId);
+    if (!target) return;
+    const updated: Garment = {
+      ...target,
+      status: target.status === 'published' ? 'draft' : 'published',
+      updatedAt: new Date().toISOString(),
+    };
     setState((prev) => ({
       ...prev,
-      garments: prev.garments.map((g) =>
-        g.id === garmentId
-          ? {
-              ...g,
-              status: g.status === 'published' ? 'draft' : 'published',
-              updatedAt: new Date().toISOString(),
-            }
-          : g
-      ),
+      garments: prev.garments.map((g) => (g.id === garmentId ? updated : g)),
     }));
+    if (isAdminRef.current) {
+      void saveGarmentToCloud(updated).catch((err) => {
+        setCloudError(err instanceof Error ? err.message : 'Error cambiando estado.');
+      });
+    }
   }, []);
 
   const deleteGarment = useCallback((garmentId: string) => {
@@ -181,155 +441,237 @@ export function useStoreState() {
       ...prev,
       garments: prev.garments.filter((g) => g.id !== garmentId),
     }));
+    if (isAdminRef.current) {
+      void deleteGarmentFromCloud(garmentId).catch((err) => {
+        setCloudError(err instanceof Error ? err.message : 'Error eliminando prenda.');
+      });
+    }
   }, []);
 
   const adjustGarmentSizeStock = useCallback(
     (garmentId: string, size: Garment['sizes'][number]['size'], delta: number) => {
+      const target = stateRef.current.garments.find((g) => g.id === garmentId);
+      if (!target) return;
+      const updated: Garment = {
+        ...target,
+        sizes: target.sizes.map((entry) =>
+          entry.size === size
+            ? { ...entry, stock: Math.max(0, entry.stock + delta) }
+            : entry
+        ),
+        updatedAt: new Date().toISOString(),
+      };
       setState((prev) => ({
         ...prev,
-        garments: prev.garments.map((g) => {
-          if (g.id !== garmentId) return g;
-          return {
-            ...g,
-            sizes: g.sizes.map((s) =>
-              s.size === size ? { ...s, stock: Math.max(0, s.stock + delta) } : s
-            ),
-            updatedAt: new Date().toISOString(),
-          };
-        }),
+        garments: prev.garments.map((g) => (g.id === garmentId ? updated : g)),
       }));
+      if (isAdminRef.current) {
+        void saveGarmentToCloud(updated).catch((err) => {
+          setCloudError(err instanceof Error ? err.message : 'Error actualizando stock.');
+        });
+      }
     },
     []
   );
 
   const attachMediaToGarment = useCallback(
-    (garmentId: string, media: MediaAsset, makePrimary = false) => {
+    (garmentId: string, asset: MediaAsset, makePrimary = false) => {
+      const target = stateRef.current.garments.find((g) => g.id === garmentId);
+      if (!target) return;
+      const media = makePrimary ? [asset, ...target.media] : [...target.media, asset];
+      const updated: Garment = {
+        ...target,
+        media,
+        updatedAt: new Date().toISOString(),
+      };
       setState((prev) => ({
         ...prev,
-        garments: prev.garments.map((g) => {
-          if (g.id !== garmentId) return g;
-          const nextMedia = makePrimary ? [media, ...g.media] : [...g.media, media];
-          return {
-            ...g,
-            media: nextMedia,
-            updatedAt: new Date().toISOString(),
-          };
-        }),
+        garments: prev.garments.map((g) => (g.id === garmentId ? updated : g)),
       }));
+      if (isAdminRef.current) {
+        void saveGarmentToCloud(updated).catch((err) => {
+          setCloudError(err instanceof Error ? err.message : 'Error guardando media en la nube.');
+        });
+      }
     },
     []
   );
 
-  const replacePrimaryGarmentMedia = useCallback((garmentId: string, media: MediaAsset) => {
+  const replacePrimaryGarmentMedia = useCallback((garmentId: string, asset: MediaAsset) => {
+    const target = stateRef.current.garments.find((g) => g.id === garmentId);
+    if (!target) return;
+    const rest = target.media.slice(1);
+    const updated: Garment = {
+      ...target,
+      media: [asset, ...rest],
+      updatedAt: new Date().toISOString(),
+    };
     setState((prev) => ({
       ...prev,
-      garments: prev.garments.map((g) => {
-        if (g.id !== garmentId) return g;
-        const rest = g.media.slice(1);
+      garments: prev.garments.map((g) => (g.id === garmentId ? updated : g)),
+    }));
+    if (isAdminRef.current) {
+      void saveGarmentToCloud(updated).catch((err) => {
+        setCloudError(err instanceof Error ? err.message : 'Error actualizando imagen.');
+      });
+    }
+  }, []);
+
+  const updateAppearance = useCallback(
+    (patch: Partial<SiteAppearance>) => {
+      setState((prev) => {
+        const nextAppearance = { ...prev.appearance, ...patch };
+        scheduleCloudConfigSave(nextAppearance, prev.seo);
         return {
-          ...g,
-          media: [media, ...rest],
-          updatedAt: new Date().toISOString(),
+          ...prev,
+          appearance: nextAppearance,
         };
-      }),
-    }));
-  }, []);
+      });
+    },
+    [scheduleCloudConfigSave]
+  );
 
-  const updateAppearance = useCallback((patch: Partial<SiteAppearance>) => {
-    setState((prev) => ({
-      ...prev,
-      appearance: {
-        ...prev.appearance,
-        ...patch,
-      },
-    }));
-  }, []);
-
-  const updateSeo = useCallback((patch: Partial<SeoConfig>) => {
-    setState((prev) => ({
-      ...prev,
-      seo: {
-        ...prev.seo,
-        ...patch,
-      },
-    }));
-  }, []);
+  const updateSeo = useCallback(
+    (patch: Partial<SeoConfig>) => {
+      setState((prev) => {
+        const nextSeo = { ...prev.seo, ...patch };
+        scheduleCloudConfigSave(prev.appearance, nextSeo);
+        return {
+          ...prev,
+          seo: nextSeo,
+        };
+      });
+    },
+    [scheduleCloudConfigSave]
+  );
 
   const recordOrderAndDeductStock = useCallback((order: OrderRecord) => {
+    const currentUser = auth.currentUser;
+    const enrichedOrder: OrderRecord = {
+      ...order,
+      userId: currentUser?.uid,
+      status: 'new',
+    };
+
     setState((prev) => {
-      const updatedGarments = prev.garments.map((garment) => {
-        const orderedForGarment = order.items.filter((i) => i.garmentId === garment.id);
-        if (orderedForGarment.length === 0) return garment;
+      const updatedGarments = prev.garments.map((g) => {
+        const matchingItems = order.items.filter((item) => item.garmentId === g.id);
+        if (matchingItems.length === 0) return g;
         return {
-          ...garment,
-          sizes: garment.sizes.map((sizeRow) => {
-            const qty = orderedForGarment
-              .filter((i) => i.size === sizeRow.size)
-              .reduce((acc, item) => acc + item.quantity, 0);
-            return qty > 0 ? { ...sizeRow, stock: Math.max(0, sizeRow.stock - qty) } : sizeRow;
+          ...g,
+          sizes: g.sizes.map((entry) => {
+            const qtyBought = matchingItems
+              .filter((m) => m.size === entry.size)
+              .reduce((sum, m) => sum + m.quantity, 0);
+            return qtyBought > 0
+              ? { ...entry, stock: Math.max(0, entry.stock - qtyBought) }
+              : entry;
           }),
           updatedAt: new Date().toISOString(),
         };
       });
+
+      if (isAdminRef.current) {
+        for (const item of order.items) {
+          const updated = updatedGarments.find((g) => g.id === item.garmentId);
+          if (updated) {
+            void saveGarmentToCloud(updated);
+          }
+        }
+      }
+
       return {
         ...prev,
         garments: updatedGarments,
-        orders: [order, ...prev.orders],
+        orders: [enrichedOrder, ...prev.orders],
       };
     });
+
+    if (currentUser && currentUser.emailVerified) {
+      void saveOrderToCloud(enrichedOrder, currentUser.uid).catch((err) => {
+        setCloudError(err instanceof Error ? err.message : 'Error registrando pedido en la nube.');
+      });
+    }
   }, []);
 
   const syncBrandAndCityToSeo = useCallback(() => {
     setState((prev) => {
       const brand = prev.appearance.brandName.trim() || 'Mi Tienda';
       const city = prev.seo.storeCity.trim();
-      const locationSuffix = city ? ` en ${city}` : '';
+      const nextSeo: SeoConfig = {
+        ...prev.seo,
+        siteTitle: city
+          ? `${brand} — Tienda de Ropa de Mujer en ${city}`
+          : `${brand} — Tienda de Ropa de Mujer Online`,
+        metaDescription: city
+          ? `Descubre la nueva colección de ropa de mujer en ${brand} (${city}). ${prev.appearance.shippingSummary}. ${prev.appearance.returnPolicySummary}`
+          : `Descubre la nueva colección de ropa de mujer en ${brand}. ${prev.appearance.shippingSummary}. ${prev.appearance.returnPolicySummary}`,
+      };
+      scheduleCloudConfigSave(prev.appearance, nextSeo);
       return {
         ...prev,
-        seo: {
-          ...prev.seo,
-          siteTitle: `${brand} — Tienda de Moda, Colección y Lookbook`,
-          metaDescription: `Descubre la nueva colección de ${brand}${locationSuffix}. ${prev.appearance.shippingSummary} con compra online directa y atención personalizada.`,
-        },
+        seo: nextSeo,
       };
     });
-  }, []);
+  }, [scheduleCloudConfigSave]);
 
   const importStoreBackup = useCallback((rawJson: string): { ok: boolean; error?: string } => {
     try {
       const parsed = JSON.parse(rawJson) as Partial<StoreState>;
-      if (!parsed || typeof parsed !== 'object') {
-        return { ok: false, error: 'El archivo no tiene un formato válido.' };
+      if (!parsed || typeof parsed !== 'object' || !parsed.appearance || !parsed.seo) {
+        return { ok: false, error: 'El archivo JSON no tiene un formato válido de tienda.' };
       }
-      setState((prev) => ({
+      const nextState: StoreState = {
         garments:
           Array.isArray(parsed.garments) && parsed.garments.length > 0
             ? parsed.garments.map((g) => migrateGarment(g))
-            : prev.garments,
+            : INITIAL_STORE_STATE.garments,
         appearance: {
           ...INITIAL_STORE_STATE.appearance,
-          ...(parsed.appearance ?? {}),
+          ...parsed.appearance,
+          theme: {
+            ...DEFAULT_THEME,
+            ...(parsed.appearance.theme ?? {}),
+          },
+          showAnnouncement: false,
         },
         seo: {
           ...INITIAL_STORE_STATE.seo,
-          ...(parsed.seo ?? {}),
+          ...parsed.seo,
         },
-        orders: Array.isArray(parsed.orders) ? parsed.orders : prev.orders,
-      }));
+        orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+      };
+      setState(nextState);
+      if (isAdminRef.current) {
+        void seedStoreStateToCloud(nextState);
+      }
       return { ok: true };
     } catch {
-      return { ok: false, error: 'No se pudo leer el archivo JSON de copia de seguridad.' };
+      return { ok: false, error: 'No se pudo leer el archivo JSON. Verifica que esté completo.' };
     }
   }, []);
 
   const resetStore = useCallback(() => {
-    window.localStorage.removeItem(STORAGE_KEY);
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore
+    }
     setState(INITIAL_STORE_STATE);
+    if (isAdminRef.current) {
+      void seedStoreStateToCloud(INITIAL_STORE_STATE);
+    }
   }, []);
 
   return {
     state,
-    hydrated,
+    authUser,
+    authReady,
+    isAdmin,
+    cloudSynced,
+    cloudError,
+    signInWithGoogle,
+    signOutUser,
     upsertGarment,
     duplicateGarment,
     toggleGarmentStatus,

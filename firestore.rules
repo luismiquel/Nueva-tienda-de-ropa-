@@ -1,0 +1,347 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Hardened Primitives
+    // ---------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Zero-DB-read bootstrapped store owner check (safe for allow list)
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'luismiguelgarciadelasmorenas@gmail.com';
+    }
+
+    // Full admin check including trusted /admins/{uid} collection
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap)
+    // ---------------------------------------------------------
+    function isValidStoreConfig(data) {
+      return data is map
+        && data.keys().hasAll(['appearance', 'seo', 'updatedAt'])
+        && data.keys().hasOnly(['appearance', 'seo', 'updatedAt'])
+        && data.appearance is map
+        && data.appearance.brandName is string
+        && data.appearance.brandName.size() >= 1
+        && data.appearance.brandName.size() <= 100
+        && data.appearance.whatsappNumber is string
+        && data.appearance.whatsappNumber.size() <= 30
+        && data.appearance.footerPhone is string
+        && data.appearance.footerPhone.size() <= 40
+        && data.appearance.footerAddress is string
+        && data.appearance.footerAddress.size() <= 240
+        && data.appearance.footerEmail is string
+        && data.appearance.footerEmail.size() <= 160
+        && data.seo is map
+        && data.seo.siteTitle is string
+        && data.seo.siteTitle.size() >= 1
+        && data.seo.siteTitle.size() <= 180
+        && data.seo.metaDescription is string
+        && data.seo.metaDescription.size() <= 400
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGarment(data) {
+      return data is map
+        && data.keys().hasAll([
+          'sku', 'name', 'slug', 'category', 'price', 'description',
+          'details', 'composition', 'care', 'colors', 'sizes', 'media',
+          'featured', 'status', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sku', 'name', 'slug', 'category', 'price', 'compareAtPrice',
+          'description', 'details', 'composition', 'care', 'colors',
+          'sizes', 'media', 'featured', 'status', 'updatedAt'
+        ])
+        && data.sku is string
+        && data.sku.size() >= 1
+        && data.sku.size() <= 40
+        && data.sku.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 140
+        && data.slug is string
+        && data.slug.size() >= 1
+        && data.slug.size() <= 160
+        && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.category is string
+        && data.category in ['Vestidos', 'Abrigos y Chaquetas', 'Conjuntos y Blusas', 'Punto y Faldas']
+        && data.price is number
+        && data.price >= 0
+        && data.price <= 50000
+        && (!('compareAtPrice' in data) || (data.compareAtPrice is number && data.compareAtPrice >= 0 && data.compareAtPrice <= 100000))
+        && data.description is string
+        && data.description.size() <= 2000
+        && data.details is list
+        && data.details.size() <= 15
+        && (data.details.size() == 0 || (data.details[0] is string && data.details[0].size() <= 240))
+        && data.composition is string
+        && data.composition.size() <= 300
+        && data.care is string
+        && data.care.size() <= 300
+        && data.colors is list
+        && data.colors.size() <= 12
+        && (data.colors.size() == 0 || data.colors[0] is map)
+        && data.sizes is list
+        && data.sizes.size() >= 1
+        && data.sizes.size() <= 10
+        && data.sizes[0] is map
+        && data.media is list
+        && data.media.size() <= 12
+        && (data.media.size() == 0 || data.media[0] is map)
+        && data.featured is bool
+        && data.status is string
+        && data.status in ['published', 'draft']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCloudMedia(data) {
+      return data is map
+        && data.keys().hasAll(['dataUrl', 'mimeType', 'alt', 'createdAt'])
+        && data.keys().hasOnly(['dataUrl', 'mimeType', 'alt', 'createdAt'])
+        && data.dataUrl is string
+        && data.dataUrl.size() >= 20
+        && data.dataUrl.size() <= 450000
+        && data.mimeType is string
+        && data.mimeType in ['image/jpeg', 'image/webp', 'image/png']
+        && data.alt is string
+        && data.alt.size() <= 240
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data is map
+        && data.keys().hasAll([
+          'userId', 'customerName', 'customerEmail', 'customerPhone',
+          'shippingAddress', 'shippingCity', 'paymentMethod', 'status',
+          'items', 'subtotal', 'shipping', 'total', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'customerName', 'customerEmail', 'customerPhone',
+          'shippingAddress', 'shippingCity', 'paymentMethod', 'status',
+          'items', 'subtotal', 'shipping', 'total', 'createdAt'
+        ])
+        && isValidId(data.userId)
+        && data.customerName is string
+        && data.customerName.size() >= 1
+        && data.customerName.size() <= 120
+        && data.customerEmail is string
+        && data.customerEmail.size() >= 3
+        && data.customerEmail.size() <= 160
+        && data.customerPhone is string
+        && data.customerPhone.size() <= 40
+        && data.shippingAddress is string
+        && data.shippingAddress.size() >= 3
+        && data.shippingAddress.size() <= 240
+        && data.shippingCity is string
+        && data.shippingCity.size() >= 2
+        && data.shippingCity.size() <= 120
+        && data.paymentMethod is string
+        && data.paymentMethod in ['card', 'cod']
+        && data.status is string
+        && data.status in ['new', 'shipped', 'completed', 'cancelled']
+        && data.items is list
+        && data.items.size() >= 1
+        && data.items.size() <= 25
+        && data.items[0] is map
+        && data.subtotal is number
+        && data.subtotal >= 0
+        && data.subtotal <= 500000
+        && data.shipping is number
+        && data.shipping >= 0
+        && data.shipping <= 5000
+        && data.total is number
+        && data.total >= 0
+        && data.total <= 505000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminDoc(data) {
+      return data is map
+        && data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && data.role is string
+        && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // Collection 1: Public Storefront Config (/store/main)
+    // ---------------------------------------------------------
+    match /store/{configId} {
+      allow get: if isValidId(configId) && configId == 'main';
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(configId)
+        && configId == 'main'
+        && isValidStoreConfig(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerified()
+        && isValidId(configId)
+        && configId == 'main'
+        && isValidStoreConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['appearance', 'seo', 'updatedAt'])
+        && isAdmin();
+
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Collection 2: Women's Clothing Catalog (/garments/{garmentId})
+    // ---------------------------------------------------------
+    match /garments/{garmentId} {
+      allow get: if isValidId(garmentId) && (
+        existing().status == 'published' || isAdmin()
+      );
+
+      // Pillar 8: Zero get()/exists() in list rules; enforce status filter server-side
+      allow list: if resource.data.status == 'published' || isBootstrappedAdmin();
+
+      allow create: if isVerified()
+        && isValidId(garmentId)
+        && isValidGarment(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerified()
+        && isValidId(garmentId)
+        && isValidGarment(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'sku', 'name', 'slug', 'category', 'price', 'compareAtPrice',
+          'description', 'details', 'composition', 'care', 'colors',
+          'sizes', 'media', 'featured', 'status', 'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if isVerified()
+        && isValidId(garmentId)
+        && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Collection 3: Free Cloud Media (/media/{mediaId})
+    // ---------------------------------------------------------
+    match /media/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(mediaId)
+        && isValidCloudMedia(incoming())
+        && incoming().createdAt == request.time
+        && isAdmin();
+
+      allow update: if isVerified()
+        && isValidId(mediaId)
+        && isValidCloudMedia(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['dataUrl', 'mimeType', 'alt'])
+        && isAdmin();
+
+      allow delete: if isVerified()
+        && isValidId(mediaId)
+        && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Collection 4: Customer Orders with PII Isolation (/orders/{orderId})
+    // ---------------------------------------------------------
+    match /orders/{orderId} {
+      allow get: if isVerified()
+        && isValidId(orderId)
+        && (existing().userId == request.auth.uid || isAdmin());
+
+      allow list: if isVerified()
+        && (resource.data.userId == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isVerified()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && (
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+          ) || (
+            existing().userId == request.auth.uid
+            && existing().status == 'new'
+            && incoming().status == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+          )
+        );
+
+      allow delete: if isVerified()
+        && isValidId(orderId)
+        && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Collection 5: Admin Members (/admins/{adminUid})
+    // ---------------------------------------------------------
+    match /admins/{adminUid} {
+      allow get: if isVerified()
+        && isValidId(adminUid)
+        && (request.auth.uid == adminUid || isBootstrappedAdmin());
+
+      allow list: if false;
+
+      allow create: if isBootstrappedAdmin()
+        && isValidId(adminUid)
+        && isValidAdminDoc(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if isBootstrappedAdmin()
+        && isValidId(adminUid)
+        && isValidAdminDoc(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
+
+      allow delete: if isBootstrappedAdmin()
+        && isValidId(adminUid);
+    }
+  }
+}

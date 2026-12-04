@@ -5,6 +5,7 @@ export interface MediaAsset {
   type: MediaKind;
   url: string;
   blobKey?: string;
+  cloudMediaId?: string;
   posterUrl?: string;
   alt: string;
   createdAt?: string;
@@ -50,9 +51,20 @@ export interface Garment {
   updatedAt: string;
 }
 
+export interface SiteTheme {
+  presetId: string;
+  primaryColor: string;
+  primaryHover: string;
+  secondaryColor: string;
+  surfaceTint: string;
+  surfaceBorder: string;
+  darkSurface: string;
+}
+
 export interface SiteAppearance {
   brandName: string;
   logoMedia?: MediaAsset;
+  theme: SiteTheme;
   announcementText: string;
   showAnnouncement: boolean;
   heroEyebrow: string;
@@ -110,6 +122,8 @@ export interface CartItem {
 
 export interface OrderRecord {
   id: string;
+  userId?: string;
+  status?: 'new' | 'shipped' | 'completed' | 'cancelled';
   createdAt: string;
   customerName: string;
   customerEmail: string;

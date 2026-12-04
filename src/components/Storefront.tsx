@@ -74,7 +74,6 @@ export function Storefront({
   const [quickAddedNotice, setQuickAddedNotice] = useState<string | null>(null);
   const [appointmentSubmitted, setAppointmentSubmitted] = useState(false);
   const [appointmentEmail, setAppointmentEmail] = useState('');
-  const [announcementDismissed, setAnnouncementDismissed] = useState(false);
 
   const publishedGarments = useMemo(
     () => garments.filter((g) => g.status === 'published'),
@@ -126,90 +125,76 @@ export function Storefront({
   };
 
   return (
-    <main id="inicio" className="bg-white text-[#111111]">
-      {appearance.showAnnouncement &&
-        !announcementDismissed &&
-        appearance.announcementText.trim() && (
-          <div className="flex h-9 items-center justify-center gap-4 border-b border-[#E6E6E2] bg-[#111111] px-4 text-center text-[11px] text-white">
-            <span className="truncate">{appearance.announcementText}</span>
-            <button
-              type="button"
-              onClick={() => setAnnouncementDismissed(true)}
-              aria-label="Cerrar aviso"
-              className="text-white/70 transition-colors hover:text-white shrink-0"
-            >
-              ×
-            </button>
-          </div>
-        )}
+    <main id="inicio" className="bg-white text-[#171216]">
+      {/* Section 1: Vivid Editorial Hero Campaign */}
+      <section className="bg-[var(--brand-tint)]/55 pt-6 pb-8 sm:pt-9 sm:pb-12 border-b border-[var(--brand-tint-border)]">
+        <div className="mx-auto max-w-[1380px] px-6 lg:px-10">
+          <div className="relative min-h-[64vh] w-full overflow-hidden border border-[var(--brand-tint-border)] bg-[var(--brand-dark)] shadow-sm lg:min-h-[76vh]">
+            <MediaFrame
+              media={appearance.heroMedia}
+              aspectClassName="h-[64vh] lg:h-[76vh] w-full"
+              altFallback={appearance.brandName}
+              autoPlayVideo
+              priority
+              editMode={editMode}
+              editLabel="Cambiar foto o video de portada"
+              onEditClick={onQuickEditHero}
+            />
 
-      {/* Section 1: Cinematic Editorial Hero Campaign */}
-      <section className="relative overflow-hidden border-b border-[#E6E6E2] bg-[#111111]">
-        <div className="relative min-h-[72vh] w-full lg:min-h-[84vh]">
-          <MediaFrame
-            media={appearance.heroMedia}
-            aspectClassName="h-[72vh] lg:h-[84vh] w-full"
-            altFallback={appearance.brandName}
-            autoPlayVideo
-            priority
-            editMode={editMode}
-            editLabel="Cambiar foto o video de portada"
-            onEditClick={onQuickEditHero}
-          />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/82 via-black/35 to-black/15"
+            />
 
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10"
-          />
-
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 mx-auto max-w-[1380px] px-6 pb-12 pt-20 sm:pb-16 lg:px-10">
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-              className="pointer-events-auto max-w-2xl"
-            >
-              <p className="text-xs font-medium tracking-[0.06em] text-white/85">
-                {appearance.heroEyebrow}
-              </p>
-              <h1
-                className="mt-3 font-editorial font-medium leading-[1.03] text-white"
-                style={{ fontSize: 'clamp(2.5rem, 4.8vw, 4.35rem)' }}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-6 pb-10 pt-24 sm:px-10 sm:pb-14 lg:px-14">
+              <motion.div
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                className="pointer-events-auto max-w-2xl"
               >
-                {appearance.heroHeadline}
-                {appearance.heroHeadlineItalic && (
-                  <>
-                    <br />
-                    <em className="font-normal italic text-white/95">
-                      {appearance.heroHeadlineItalic}
-                    </em>
-                  </>
-                )}
-              </h1>
-              <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/85 sm:text-base">
-                {appearance.heroSubheadline}
-              </p>
-              <div className="mt-8 flex flex-wrap items-center gap-6">
-                <button
-                  type="button"
-                  onClick={scrollToCollection}
-                  className="inline-flex h-12 items-center gap-2.5 bg-white px-7 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F0F0EC] whitespace-nowrap shrink-0"
+                <p className="text-xs font-semibold tracking-[0.08em] text-[#FFD8E6]">
+                  {appearance.heroEyebrow}
+                </p>
+                <h1
+                  className="mt-3 font-editorial font-medium leading-[1.03] text-white"
+                  style={{ fontSize: 'clamp(2.35rem, 4.6vw, 4.25rem)' }}
                 >
-                  <span>{appearance.heroCtaLabel}</span>
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-                <a
-                  href="#lookbook"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    document.getElementById('lookbook')?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="border-b border-white/60 pb-1 text-xs font-medium text-white transition-colors hover:border-white whitespace-nowrap shrink-0"
-                >
-                  Ver lookbook en movimiento
-                </a>
-              </div>
-            </motion.div>
+                  {appearance.heroHeadline}
+                  {appearance.heroHeadlineItalic && (
+                    <>
+                      <br />
+                      <em className="font-normal italic text-[#FFD6CC]">
+                        {appearance.heroHeadlineItalic}
+                      </em>
+                    </>
+                  )}
+                </h1>
+                <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/90 sm:text-base">
+                  {appearance.heroSubheadline}
+                </p>
+                <div className="mt-8 flex flex-wrap items-center gap-6">
+                  <button
+                    type="button"
+                    onClick={scrollToCollection}
+                    className="inline-flex h-12 items-center gap-2.5 bg-[var(--brand-primary)] px-7 text-xs font-semibold text-white shadow-lg transition-colors hover:bg-[var(--brand-primary-hover)] whitespace-nowrap shrink-0"
+                  >
+                    <span>{appearance.heroCtaLabel}</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                  <a
+                    href="#lookbook"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      document.getElementById('lookbook')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="border-b-2 border-[#FFD6CC] pb-1 text-xs font-medium text-white transition-colors hover:border-white whitespace-nowrap shrink-0"
+                  >
+                    Ver lookbook en movimiento
+                  </a>
+                </div>
+              </motion.div>
+            </div>
           </div>
         </div>
       </section>
@@ -219,26 +204,26 @@ export function Storefront({
         id="coleccion"
         className="mx-auto max-w-[1380px] px-6 py-16 sm:py-24 lg:px-10"
       >
-        <div className="flex flex-col gap-6 border-b border-[#E6E6E2] pb-8 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-6 border-b border-[var(--brand-tint-border)] pb-8 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-xs text-[#686865]">
+            <p className="text-xs font-medium text-[var(--brand-primary)]">
               Catálogo disponible · {publishedGarments.length} prendas · {appearance.shippingSummary}
             </p>
-            <h2 className="mt-2 font-editorial text-4xl font-medium text-[#111111]">
-              Colección <em className="font-normal italic">de temporada</em>
+            <h2 className="mt-2 font-editorial text-4xl font-medium text-[#171216]">
+              Colección <em className="font-normal italic text-[var(--brand-primary)]">de temporada</em>
             </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#686865]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--brand-primary)]" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar prenda o SKU..."
                 aria-label="Buscar prendas en el catálogo"
-                className="h-10 w-52 border border-[#E6E6E2] bg-white pl-9 pr-3 text-xs text-[#111111] placeholder:text-[#888884] focus:border-[#111111] focus:outline-none"
+                className="h-10 w-52 border border-[var(--brand-tint-border)] bg-white pl-9 pr-3 text-xs text-[#171216] placeholder:text-[#8E7F87] focus:border-[var(--brand-primary)] focus:outline-none"
               />
             </div>
 
@@ -246,7 +231,7 @@ export function Storefront({
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
               aria-label="Ordenar prendas"
-              className="h-10 border border-[#E6E6E2] bg-white px-3 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+              className="h-10 border border-[var(--brand-tint-border)] bg-white px-3 text-xs text-[#171216] focus:border-[var(--brand-primary)] focus:outline-none"
             >
               <option value="featured">Orden: Destacados</option>
               <option value="video_first">Con video primero</option>
@@ -259,8 +244,8 @@ export function Storefront({
               onClick={onToggleEditMode}
               className={`inline-flex h-10 items-center gap-2 border px-4 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 editMode
-                  ? 'border-[#111111] bg-[#111111] text-white'
-                  : 'border-[#E6E6E2] bg-white text-[#111111] hover:border-[#111111]'
+                  ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white'
+                  : 'border-[var(--brand-tint-border)] bg-[var(--brand-tint)] text-[#171216] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]'
               }`}
             >
               {editMode ? <Eye className="h-3.5 w-3.5" /> : <Camera className="h-3.5 w-3.5" />}
@@ -274,7 +259,7 @@ export function Storefront({
           <div
             role="tablist"
             aria-label="Filtrar prendas por categoría"
-            className="flex flex-wrap items-center gap-1 bg-[#F7F7F5] p-1"
+            className="flex flex-wrap items-center gap-1 border border-[var(--brand-tint-border)] bg-[var(--brand-tint)] p-1"
           >
             {CATEGORIES.map((category) => {
               const active = activeCategory === category;
@@ -289,8 +274,8 @@ export function Storefront({
                   onClick={() => setActiveCategory(category)}
                   className={`h-9 px-4 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'bg-white text-[#111111] shadow-xs'
-                      : 'text-[#686865] hover:text-[#111111]'
+                      ? 'bg-[var(--brand-primary)] text-white shadow-xs'
+                      : 'text-[#5C5158] hover:text-[var(--brand-primary)]'
                   }`}
                 >
                   {label}
@@ -300,12 +285,12 @@ export function Storefront({
           </div>
 
           {quickAddedNotice ? (
-            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#111111]">
-              <Check className="h-3.5 w-3.5 text-[#7C6A4C]" />
+            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--brand-primary)]">
+              <Check className="h-3.5 w-3.5" />
               <span>{quickAddedNotice}</span>
             </p>
           ) : editMode ? (
-            <p className="text-xs text-[#7C6A4C]">
+            <p className="text-xs font-medium text-[var(--brand-primary)]">
               Modo edición visual activo: haz clic en cualquier foto o video para reemplazarlo al instante.
             </p>
           ) : null}
@@ -313,13 +298,13 @@ export function Storefront({
 
         {/* Uniform Editorial Product Grid */}
         {filteredGarments.length === 0 ? (
-          <div className="mt-12 border border-[#E6E6E2] bg-[#F7F7F5] px-6 py-16 text-center">
-            <p className="font-editorial text-2xl text-[#111111]">
+          <div className="mt-12 border border-[var(--brand-tint-border)] bg-[var(--brand-tint)] px-6 py-16 text-center">
+            <p className="font-editorial text-2xl text-[#171216]">
               {activeCategory === 'Guardados'
                 ? 'Todavía no has guardado ninguna prenda'
                 : 'No encontramos prendas con ese filtro'}
             </p>
-            <p className="mt-2 text-xs text-[#686865]">
+            <p className="mt-2 text-xs text-[#5C5158]">
               {activeCategory === 'Guardados'
                 ? 'Pulsa el icono de corazón en cualquier pieza para crear tu selección personal.'
                 : 'Prueba otra categoría o añade nuevas prendas desde el Panel Administrativo.'}
@@ -330,7 +315,7 @@ export function Storefront({
                 setActiveCategory('Todas');
                 setSearchQuery('');
               }}
-              className="mt-5 h-10 bg-[#111111] px-5 text-xs font-medium text-white hover:bg-[#2A2A28]"
+              className="mt-5 h-10 bg-[var(--brand-primary)] px-5 text-xs font-medium text-white hover:bg-[var(--brand-primary-hover)]"
             >
               Mostrar toda la colección
             </button>
@@ -348,6 +333,8 @@ export function Storefront({
               const hasVideo = garment.media.some((m) => m.type === 'video');
               const isWishlisted = wishlistIds.includes(garment.id);
               const isCardHovered = hoveredId === garment.id;
+              const isDiscounted =
+                Boolean(garment.compareAtPrice) && (garment.compareAtPrice ?? 0) > garment.price;
 
               return (
                 <article
@@ -358,7 +345,7 @@ export function Storefront({
                   onClick={() => onSelectGarment(garment)}
                   className="group cursor-pointer transition-transform duration-200 hover:-translate-y-0.5"
                 >
-                  <div className="relative">
+                  <div className="relative overflow-hidden border border-transparent transition-colors duration-200 group-hover:border-[var(--brand-tint-border)]">
                     <MediaFrame
                       media={primaryMedia}
                       hoverPlayVideo={secondaryVideo}
@@ -382,8 +369,8 @@ export function Storefront({
                         aria-label={isWishlisted ? 'Quitar de guardados' : 'Guardar prenda'}
                         className={`absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center transition-colors ${
                           isWishlisted
-                            ? 'bg-[#111111] text-white'
-                            : 'bg-white/85 text-[#111111] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-white'
+                            ? 'bg-[var(--brand-primary)] text-white shadow-sm'
+                            : 'bg-white/90 text-[#171216] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-[var(--brand-primary)]'
                         }`}
                       >
                         <Heart className={`h-4 w-4 ${isWishlisted ? 'fill-current' : ''}`} />
@@ -392,8 +379,8 @@ export function Storefront({
 
                     {/* Quick-Add Size Bar on Hover */}
                     {!editMode && availableSizes.length > 0 && (
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 translate-y-2 bg-white/95 px-3 py-2.5 opacity-0 backdrop-blur-xs transition-all duration-200 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100">
-                        <p className="text-[10px] font-medium text-[#686865]">
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 translate-y-2 border-t border-[var(--brand-tint-border)] bg-white/95 px-3 py-2.5 opacity-0 backdrop-blur-xs transition-all duration-200 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100">
+                        <p className="text-[10px] font-semibold text-[var(--brand-primary)]">
                           Añadir rápido por talla
                         </p>
                         <div className="mt-1.5 flex items-center gap-1">
@@ -408,7 +395,7 @@ export function Storefront({
                                 className={`h-8 flex-1 border text-[11px] font-medium transition-colors ${
                                   disabled
                                     ? 'cursor-not-allowed border-[#E6E6E2] text-[#B8B8B2] line-through'
-                                    : 'border-[#E6E6E2] bg-white text-[#111111] hover:border-[#111111] hover:bg-[#111111] hover:text-white'
+                                    : 'border-[var(--brand-tint-border)] bg-white text-[#171216] hover:border-[var(--brand-primary)] hover:bg-[var(--brand-primary)] hover:text-white'
                                 }`}
                               >
                                 {row.size}
@@ -421,7 +408,7 @@ export function Storefront({
                   </div>
 
                   <div className="mt-4">
-                    <div className="flex items-center gap-1.5 text-[11px] text-[#686865]">
+                    <div className="flex items-center gap-1.5 text-[11px] text-[#5C5158]">
                       <span>{garment.category}</span>
                       <span aria-hidden="true">·</span>
                       <span>
@@ -430,18 +417,29 @@ export function Storefront({
                       {hasVideo && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="font-medium text-[#7C6A4C]">Video</span>
+                          <span className="font-semibold text-[var(--brand-primary)]">Video</span>
                         </>
                       )}
                     </div>
 
                     <div className="mt-1.5 flex items-baseline justify-between gap-3">
-                      <h3 className="text-[15px] font-medium text-[#111111] transition-colors group-hover:text-[#7C6A4C]">
+                      <h3 className="text-[15px] font-medium text-[#171216] transition-colors group-hover:text-[var(--brand-primary)]">
                         {garment.name}
                       </h3>
-                      <span className="font-mono text-sm font-medium tabular-nums text-[#111111] shrink-0">
-                        {formatCurrency(garment.price, seo.currency)}
-                      </span>
+                      <div className="flex items-baseline gap-2 shrink-0">
+                        {isDiscounted && garment.compareAtPrice && (
+                          <span className="font-mono text-xs tabular-nums text-[#8E7F87] line-through">
+                            {formatCurrency(garment.compareAtPrice, seo.currency)}
+                          </span>
+                        )}
+                        <span
+                          className={`font-mono text-sm font-semibold tabular-nums ${
+                            isDiscounted ? 'text-[var(--brand-primary)]' : 'text-[#171216]'
+                          }`}
+                        >
+                          {formatCurrency(garment.price, seo.currency)}
+                        </span>
+                      </div>
                     </div>
 
                     {/* Visual Color Swatches */}
@@ -451,7 +449,7 @@ export function Storefront({
                           <span
                             key={color.name}
                             title={color.name}
-                            className="h-3.5 w-3.5 rounded-full border border-[#D4D4CE]"
+                            className="h-3.5 w-3.5 rounded-full border border-[#D4C5CD]"
                             style={{ backgroundColor: color.hex }}
                           />
                         ))}
@@ -465,22 +463,27 @@ export function Storefront({
         )}
       </section>
 
-      {/* Section 3: Lookbook en Movimiento & El Taller */}
-      <section id="lookbook" className="border-t border-[#E6E6E2] bg-[#F7F7F5]">
+      {/* Section 3: Lookbook en Movimiento & Boutique */}
+      <section
+        id="lookbook"
+        className="border-t border-[var(--brand-tint-border)] bg-[var(--brand-tint)]"
+      >
         <div className="mx-auto grid max-w-[1380px] grid-cols-1 items-stretch gap-10 px-6 py-16 sm:py-24 lg:grid-cols-12 lg:px-10">
           {/* Left: Lookbook Motion Showcase */}
           <div className="flex flex-col justify-between lg:col-span-6">
             <div>
-              <p className="text-xs text-[#686865]">Editorial audiovisual</p>
-              <h2 className="mt-2 font-editorial text-4xl font-medium text-[#111111]">
+              <p className="text-xs font-semibold text-[var(--brand-primary)]">
+                Editorial audiovisual
+              </p>
+              <h2 className="mt-2 font-editorial text-4xl font-medium text-[#171216]">
                 {appearance.lookbookTitle}
               </h2>
-              <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#454542]">
+              <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#4C4248]">
                 {appearance.lookbookSubtitle}
               </p>
             </div>
 
-            <div className="mt-8 overflow-hidden">
+            <div className="mt-8 overflow-hidden border border-[var(--brand-tint-border)] bg-white">
               <MediaFrame
                 media={appearance.lookbookMedia}
                 aspectClassName="aspect-[4/3]"
@@ -496,7 +499,7 @@ export function Storefront({
               <button
                 type="button"
                 onClick={() => onOpenAdminTab('video')}
-                className="inline-flex h-11 items-center gap-2 bg-[#111111] px-5 text-xs font-medium text-white transition-colors hover:bg-[#2A2A28] whitespace-nowrap shrink-0"
+                className="inline-flex h-11 items-center gap-2 bg-[var(--brand-primary)] px-5 text-xs font-semibold text-white transition-colors hover:bg-[var(--brand-primary-hover)] whitespace-nowrap shrink-0"
               >
                 <Film className="h-4 w-4" />
                 <span>Crear video con tus prendas</span>
@@ -504,7 +507,7 @@ export function Storefront({
               <button
                 type="button"
                 onClick={() => onOpenAdminTab('inventory')}
-                className="inline-flex h-11 items-center gap-2 border border-[#111111] px-5 text-xs font-medium text-[#111111] transition-colors hover:bg-[#111111] hover:text-white whitespace-nowrap shrink-0"
+                className="inline-flex h-11 items-center gap-2 border border-[var(--brand-primary)] bg-white px-5 text-xs font-medium text-[var(--brand-primary)] transition-colors hover:bg-[var(--brand-primary)] hover:text-white whitespace-nowrap shrink-0"
               >
                 <SlidersHorizontal className="h-4 w-4" />
                 <span>Gestionar inventario</span>
@@ -515,9 +518,9 @@ export function Storefront({
           {/* Right: Boutique & Direct WhatsApp Advice */}
           <div
             id="boutique"
-            className="flex flex-col justify-between border-t border-[#E6E6E2] pt-10 lg:col-span-6 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0"
+            className="flex flex-col justify-between border-t border-[var(--brand-tint-border)] pt-10 lg:col-span-6 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0"
           >
-            <div className="overflow-hidden">
+            <div className="overflow-hidden border border-[var(--brand-tint-border)] bg-white">
               <MediaFrame
                 media={appearance.atelierMedia}
                 aspectClassName="aspect-[4/3]"
@@ -530,15 +533,17 @@ export function Storefront({
             </div>
 
             <div className="mt-8">
-              <p className="text-xs text-[#686865]">Moda mujer · Atención personal</p>
-              <h2 className="mt-2 font-editorial text-3xl font-medium text-[#111111] sm:text-4xl">
+              <p className="text-xs font-semibold text-[var(--brand-primary)]">
+                Moda mujer · Atención personal
+              </p>
+              <h2 className="mt-2 font-editorial text-3xl font-medium text-[#171216] sm:text-4xl">
                 {appearance.atelierTitle}
               </h2>
-              <p className="mt-4 text-sm leading-relaxed text-[#454542]">
+              <p className="mt-4 text-sm leading-relaxed text-[#4C4248]">
                 {appearance.atelierCopy}
               </p>
 
-              <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[#E6E6E2] pt-5">
+              <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[var(--brand-tint-border)] pt-5">
                 {appearance.whatsappNumber.replace(/\D/g, '') && (
                   <a
                     href={`https://wa.me/${appearance.whatsappNumber.replace(/\D/g, '')}?text=${encodeURIComponent(
@@ -546,7 +551,7 @@ export function Storefront({
                     )}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex h-11 items-center gap-2 bg-[#111111] px-5 text-xs font-medium text-white transition-colors hover:bg-[#2A2A28] whitespace-nowrap shrink-0"
+                    className="inline-flex h-11 items-center gap-2 bg-[#15803D] px-5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#166534] whitespace-nowrap shrink-0"
                   >
                     <MessageCircle className="h-4 w-4" />
                     <span>Hablar por WhatsApp ({appearance.footerPhone})</span>
@@ -563,11 +568,11 @@ export function Storefront({
                 }}
                 className="mt-5"
               >
-                <p className="text-xs font-medium text-[#111111]">
+                <p className="text-xs font-medium text-[#171216]">
                   Recibe aviso cuando lleguen novedades y reposiciones
                 </p>
                 {appointmentSubmitted ? (
-                  <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-[#7C6A4C]">
+                  <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--brand-primary)]">
                     <Check className="h-4 w-4" />
                     <span>¡Apuntada! Te avisaremos con las próximas novedades de la tienda.</span>
                   </p>
@@ -580,50 +585,50 @@ export function Storefront({
                       onChange={(e) => setAppointmentEmail(e.target.value)}
                       placeholder="tu@correo.es"
                       aria-label="Tu correo electrónico para novedades"
-                      className="h-10 flex-1 border border-[#E6E6E2] bg-white px-3.5 text-xs focus:border-[#111111] focus:outline-none"
+                      className="h-10 flex-1 border border-[var(--brand-tint-border)] bg-white px-3.5 text-xs focus:border-[var(--brand-primary)] focus:outline-none"
                     />
                     <button
                       type="submit"
-                      className="h-10 border border-[#111111] px-4 text-xs font-medium text-[#111111] transition-colors hover:bg-[#111111] hover:text-white whitespace-nowrap shrink-0"
+                      className="h-10 bg-[var(--brand-primary)] px-4 text-xs font-semibold text-white transition-colors hover:bg-[var(--brand-primary-hover)] whitespace-nowrap shrink-0"
                     >
                       Avisarme
                     </button>
                   </div>
                 )}
-                <p className="mt-3 text-xs text-[#686865]">{appearance.atelierDetailNote}</p>
+                <p className="mt-3 text-xs text-[#5C5158]">{appearance.atelierDetailNote}</p>
               </form>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Section 4: Editorial Footer */}
-      <footer className="border-t border-[#E6E6E2] bg-white">
+      {/* Section 4: Rich Colored-Dark Editorial Footer */}
+      <footer className="border-t-2 border-[var(--brand-primary)] bg-[var(--brand-dark)] text-white">
         <div className="mx-auto max-w-[1380px] px-6 py-14 lg:px-10">
           <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
             <div className="md:col-span-5">
-              <p className="font-editorial text-2xl font-medium text-[#111111]">
+              <p className="font-editorial text-2xl font-semibold text-white">
                 {appearance.brandName}
               </p>
-              <p className="mt-3 max-w-sm text-xs leading-relaxed text-[#686865]">
+              <p className="mt-3 max-w-sm text-xs leading-relaxed text-white/75">
                 {seo.metaDescription}
               </p>
-              <p className="mt-4 text-xs text-[#686865]">
+              <p className="mt-4 text-xs text-white/85">
                 {appearance.footerAddress} · {appearance.footerPhone}
               </p>
               {appearance.businessHours && (
-                <p className="mt-1.5 text-xs text-[#686865]">{appearance.businessHours}</p>
+                <p className="mt-1.5 text-xs text-white/70">{appearance.businessHours}</p>
               )}
             </div>
 
             <div className="md:col-span-3">
-              <p className="text-xs font-medium text-[#111111]">Gestión de tienda</p>
-              <ul className="mt-3 space-y-2.5 text-xs text-[#686865]">
+              <p className="text-xs font-semibold text-[#FFD6CC]">Gestión de tienda</p>
+              <ul className="mt-3 space-y-2.5 text-xs text-white/75">
                 <li>
                   <button
                     type="button"
                     onClick={() => onOpenAdminTab('inventory')}
-                    className="transition-colors hover:text-[#111111]"
+                    className="transition-colors hover:text-white"
                   >
                     Panel de inventario
                   </button>
@@ -632,7 +637,7 @@ export function Storefront({
                   <button
                     type="button"
                     onClick={() => onOpenAdminTab('video')}
-                    className="transition-colors hover:text-[#111111]"
+                    className="transition-colors hover:text-white"
                   >
                     Estudio de video de prendas
                   </button>
@@ -641,16 +646,16 @@ export function Storefront({
                   <button
                     type="button"
                     onClick={() => onOpenAdminTab('appearance')}
-                    className="transition-colors hover:text-[#111111]"
+                    className="transition-colors hover:text-white"
                   >
-                    Editar fotos y portada
+                    Cambiar colores, fotos y portada
                   </button>
                 </li>
                 <li>
                   <button
                     type="button"
                     onClick={() => onOpenAdminTab('seo')}
-                    className="transition-colors hover:text-[#111111]"
+                    className="transition-colors hover:text-white"
                   >
                     Centro SEO y plataformas
                   </button>
@@ -659,14 +664,14 @@ export function Storefront({
             </div>
 
             <div className="md:col-span-4">
-              <p className="text-xs font-medium text-[#111111]">Plataformas y contacto</p>
-              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#686865]">
+              <p className="text-xs font-semibold text-[#FFD6CC]">Plataformas y contacto</p>
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/75">
                 {seo.instagramUrl && (
                   <a
                     href={seo.instagramUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="transition-colors hover:text-[#111111]"
+                    className="transition-colors hover:text-white"
                   >
                     Instagram
                   </a>
@@ -676,7 +681,7 @@ export function Storefront({
                     href={seo.tiktokUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="transition-colors hover:text-[#111111]"
+                    className="transition-colors hover:text-white"
                   >
                     TikTok
                   </a>
@@ -686,7 +691,7 @@ export function Storefront({
                     href={seo.pinterestUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="transition-colors hover:text-[#111111]"
+                    className="transition-colors hover:text-white"
                   >
                     Pinterest
                   </a>
@@ -696,17 +701,17 @@ export function Storefront({
                     href={seo.facebookUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="transition-colors hover:text-[#111111]"
+                    className="transition-colors hover:text-white"
                   >
                     Facebook
                   </a>
                 )}
               </div>
-              <p className="mt-4 text-xs text-[#686865]">{appearance.footerEmail}</p>
+              <p className="mt-4 text-xs text-white/75">{appearance.footerEmail}</p>
             </div>
           </div>
 
-          <div className="mt-12 flex flex-col justify-between gap-3 border-t border-[#E6E6E2] pt-6 text-xs text-[#686865] sm:flex-row">
+          <div className="mt-12 flex flex-col justify-between gap-3 border-t border-white/15 pt-6 text-xs text-white/65 sm:flex-row">
             <span>
               © {new Date().getFullYear()} {appearance.brandName}. Todos los derechos reservados.
             </span>
@@ -715,7 +720,7 @@ export function Storefront({
         </div>
       </footer>
 
-      {/* Direct Floating WhatsApp Chat Button */}
+      {/* Vibrant Direct Floating WhatsApp Chat Button */}
       {appearance.whatsappNumber.replace(/\D/g, '') && (
         <a
           href={`https://wa.me/${appearance.whatsappNumber.replace(/\D/g, '')}?text=${encodeURIComponent(
@@ -724,7 +729,7 @@ export function Storefront({
           target="_blank"
           rel="noreferrer"
           aria-label={`Hablar por WhatsApp al ${appearance.footerPhone}`}
-          className="fixed bottom-5 right-5 z-30 inline-flex h-12 items-center gap-2.5 bg-[#111111] px-5 text-xs font-medium text-white shadow-lg transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#25D366] hover:text-[#111111] whitespace-nowrap"
+          className="fixed bottom-5 right-5 z-30 inline-flex h-12 items-center gap-2.5 bg-[#15803D] px-5 text-xs font-semibold text-white shadow-xl transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#166534] whitespace-nowrap"
         >
           <MessageCircle className="h-4 w-4 shrink-0" />
           <span>WhatsApp</span>
