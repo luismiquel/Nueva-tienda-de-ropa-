@@ -7,8 +7,12 @@ import {
   where,
 } from 'firebase/firestore';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { INITIAL_STORE_STATE, normalizeGarmentColor } from '../data/initialStore';
-import { applyThemeToDocument, DEFAULT_THEME } from '../data/themes';
+import {
+  INITIAL_STORE_STATE,
+  NEW_CATALOG_EXPANSION_IDS,
+  normalizeGarmentColor,
+} from '../data/initialStore';
+import { applyThemeToDocument, DEFAULT_THEME, resolveActiveTheme } from '../data/themes';
 import {
   auth,
   db,
@@ -39,6 +43,8 @@ import type {
 } from '../types/store';
 
 const STORAGE_KEY = 'vera_boutique_store_v2';
+const LOCAL_EXPANSION_KEY = 'vera_catalog_expansion_15_v1';
+const CLOUD_EXPANSION_KEY = 'vera_cloud_expansion_15_v1';
 
 function migrateGarment(raw: Garment): Garment {
   const normalizedColors = Array.isArray(raw.colors)
@@ -73,17 +79,30 @@ function loadInitialState(): StoreState {
     if (!raw) return INITIAL_STORE_STATE;
     const parsed = JSON.parse(raw) as Partial<StoreState>;
     const hasTheme = Boolean(parsed.appearance?.theme?.primaryColor);
+    let loadedGarments =
+      Array.isArray(parsed.garments) && parsed.garments.length > 0
+        ? parsed.garments.map((g) => migrateGarment(g))
+        : INITIAL_STORE_STATE.garments;
+
+    if (window.localStorage.getItem(LOCAL_EXPANSION_KEY) !== '1') {
+      const existingIds = new Set(loadedGarments.map((g) => g.id));
+      const missingNew = INITIAL_STORE_STATE.garments.filter(
+        (g) =>
+          (NEW_CATALOG_EXPANSION_IDS as readonly string[]).includes(g.id) &&
+          !existingIds.has(g.id)
+      );
+      if (missingNew.length > 0) {
+        loadedGarments = [...missingNew, ...loadedGarments];
+      }
+      window.localStorage.setItem(LOCAL_EXPANSION_KEY, '1');
+    }
+
     return {
-      garments:
-        Array.isArray(parsed.garments) && parsed.garments.length > 0
-          ? parsed.garments.map((g) => migrateGarment(g))
-          : INITIAL_STORE_STATE.garments,
+      garments: loadedGarments,
       appearance: {
         ...INITIAL_STORE_STATE.appearance,
         ...(parsed.appearance ?? {}),
-        theme: hasTheme
-          ? { ...DEFAULT_THEME, ...parsed.appearance?.theme }
-          : DEFAULT_THEME,
+        theme: hasTheme ? resolveActiveTheme(parsed.appearance?.theme) : DEFAULT_THEME,
         showAnnouncement: false,
       },
       seo: {
@@ -105,6 +124,7 @@ export function useStoreState() {
   const [cloudSynced, setCloudSynced] = useState(false);
   const [cloudConfigChecked, setCloudConfigChecked] = useState(false);
   const [cloudConfigExists, setCloudConfigExists] = useState(false);
+  const [cloudGarmentsLoaded, setCloudGarmentsLoaded] = useState(false);
   const [cloudError, setCloudError] = useState<string | null>(null);
 
   const stateRef = useRef<StoreState>(state);
@@ -115,6 +135,8 @@ export function useStoreState() {
   isAdminRef.current = isAdmin;
 
   const seededRef = useRef<boolean>(false);
+  const expansionSyncedRef = useRef<boolean>(false);
+  const cloudGarmentIdsRef = useRef<Set<string>>(new Set());
   const configSaveTimerRef = useRef<number | null>(null);
 
   // Track Firebase Auth state
@@ -198,10 +220,7 @@ export function useStoreState() {
           const mergedAppearance: SiteAppearance = {
             ...INITIAL_STORE_STATE.appearance,
             ...(data.appearance ?? {}),
-            theme: {
-              ...DEFAULT_THEME,
-              ...(data.appearance?.theme ?? {}),
-            },
+            theme: resolveActiveTheme(data.appearance?.theme),
             showAnnouncement: false,
           };
           const mergedSeo: SeoConfig = {
@@ -255,6 +274,8 @@ export function useStoreState() {
     const unsubscribe = onSnapshot(
       garmentsSource,
       (snap) => {
+        cloudGarmentIdsRef.current = new Set(snap.docs.map((d) => d.id));
+        setCloudGarmentsLoaded(true);
         if (snap.empty) {
           if (cloudConfigExists) {
             setState((prev) => ({ ...prev, garments: [] }));
@@ -282,7 +303,11 @@ export function useStoreState() {
             })
           );
 
-          loaded.sort((a, b) => Number(b.featured) - Number(a.featured));
+          loaded.sort(
+            (a, b) =>
+              Number(b.featured) - Number(a.featured) ||
+              b.updatedAt.localeCompare(a.updatedAt)
+          );
           setState((prev) => ({
             ...prev,
             garments: loaded,
@@ -343,6 +368,11 @@ export function useStoreState() {
     seededRef.current = true;
     void seedStoreStateToCloud(stateRef.current)
       .then(() => {
+        try {
+          window.localStorage.setItem(CLOUD_EXPANSION_KEY, '1');
+        } catch {
+          // ignore
+        }
         setCloudConfigExists(true);
         setCloudSynced(true);
         setCloudError(null);
@@ -352,6 +382,57 @@ export function useStoreState() {
         setCloudError(err instanceof Error ? err.message : 'Error sincronizando tienda inicial.');
       });
   }, [authReady, isAdmin, cloudConfigChecked, cloudConfigExists]);
+
+  // One-time cloud sync of the 6 newly added catalog garments for existing Firestore catalogs
+  useEffect(() => {
+    if (
+      !authReady ||
+      !isAdmin ||
+      !cloudConfigExists ||
+      !cloudGarmentsLoaded ||
+      expansionSyncedRef.current
+    ) {
+      return;
+    }
+    try {
+      if (window.localStorage.getItem(CLOUD_EXPANSION_KEY) === '1') {
+        expansionSyncedRef.current = true;
+        return;
+      }
+    } catch {
+      // ignore
+    }
+
+    const existingIds = cloudGarmentIdsRef.current;
+    const missingNew = INITIAL_STORE_STATE.garments.filter(
+      (g) =>
+        (NEW_CATALOG_EXPANSION_IDS as readonly string[]).includes(g.id) &&
+        !existingIds.has(g.id)
+    );
+
+    expansionSyncedRef.current = true;
+    if (missingNew.length === 0) {
+      try {
+        window.localStorage.setItem(CLOUD_EXPANSION_KEY, '1');
+      } catch {
+        // ignore
+      }
+      return;
+    }
+
+    void Promise.all(missingNew.map((garment) => saveGarmentToCloud(garment)))
+      .then(() => {
+        try {
+          window.localStorage.setItem(CLOUD_EXPANSION_KEY, '1');
+        } catch {
+          // ignore
+        }
+      })
+      .catch((err) => {
+        expansionSyncedRef.current = false;
+        setCloudError(err instanceof Error ? err.message : 'Error añadiendo nuevas prendas a la nube.');
+      });
+  }, [authReady, isAdmin, cloudConfigExists, cloudGarmentsLoaded]);
 
   // Apply live CSS theme variables immediately and on any color change
   useEffect(() => {
@@ -663,6 +744,8 @@ export function useStoreState() {
   const resetStore = useCallback(() => {
     try {
       window.localStorage.removeItem(STORAGE_KEY);
+      window.localStorage.removeItem(LOCAL_EXPANSION_KEY);
+      window.localStorage.removeItem(CLOUD_EXPANSION_KEY);
     } catch {
       // ignore
     }

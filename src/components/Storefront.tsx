@@ -127,9 +127,9 @@ export function Storefront({
   return (
     <main id="inicio" className="bg-white text-[#171216]">
       {/* Section 1: Vivid Editorial Hero Campaign */}
-      <section className="bg-[var(--brand-tint)]/55 pt-6 pb-8 sm:pt-9 sm:pb-12 border-b border-[var(--brand-tint-border)]">
+      <section className="bg-brand-silk pt-6 pb-8 sm:pt-9 sm:pb-12 border-b border-[var(--brand-tint-border)]">
         <div className="mx-auto max-w-[1380px] px-6 lg:px-10">
-          <div className="relative min-h-[64vh] w-full overflow-hidden border border-[var(--brand-tint-border)] bg-[var(--brand-dark)] shadow-sm lg:min-h-[76vh]">
+          <div className="relative min-h-[64vh] w-full overflow-hidden border border-[var(--brand-tint-border)] bg-[var(--brand-dark)] shadow-[0_22px_50px_-24px_var(--brand-glow)] lg:min-h-[76vh]">
             <MediaFrame
               media={appearance.heroMedia}
               aspectClassName="h-[64vh] lg:h-[76vh] w-full"
@@ -143,7 +143,7 @@ export function Storefront({
 
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/82 via-black/35 to-black/15"
+              className="hero-brand-scrim pointer-events-none absolute inset-0"
             />
 
             <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-6 pb-10 pt-24 sm:px-10 sm:pb-14 lg:px-14">
@@ -153,7 +153,7 @@ export function Storefront({
                 transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
                 className="pointer-events-auto max-w-2xl"
               >
-                <p className="text-xs font-semibold tracking-[0.08em] text-[#FFD8E6]">
+                <p className="text-xs font-semibold tracking-[0.08em] text-[var(--brand-light-accent)]">
                   {appearance.heroEyebrow}
                 </p>
                 <h1
@@ -164,20 +164,20 @@ export function Storefront({
                   {appearance.heroHeadlineItalic && (
                     <>
                       <br />
-                      <em className="font-normal italic text-[#FFD6CC]">
+                      <em className="font-normal italic text-[var(--brand-light-accent)]">
                         {appearance.heroHeadlineItalic}
                       </em>
                     </>
                   )}
                 </h1>
-                <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/90 sm:text-base">
+                <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/92 sm:text-base">
                   {appearance.heroSubheadline}
                 </p>
                 <div className="mt-8 flex flex-wrap items-center gap-6">
                   <button
                     type="button"
                     onClick={scrollToCollection}
-                    className="inline-flex h-12 items-center gap-2.5 bg-[var(--brand-primary)] px-7 text-xs font-semibold text-white shadow-lg transition-colors hover:bg-[var(--brand-primary-hover)] whitespace-nowrap shrink-0"
+                    className="btn-brand-gradient inline-flex h-12 items-center gap-2.5 px-7 text-xs font-semibold whitespace-nowrap shrink-0"
                   >
                     <span>{appearance.heroCtaLabel}</span>
                     <ArrowRight className="h-4 w-4" />
@@ -188,7 +188,7 @@ export function Storefront({
                       e.preventDefault();
                       document.getElementById('lookbook')?.scrollIntoView({ behavior: 'smooth' });
                     }}
-                    className="border-b-2 border-[#FFD6CC] pb-1 text-xs font-medium text-white transition-colors hover:border-white whitespace-nowrap shrink-0"
+                    className="border-b-2 border-[var(--brand-light-accent)] pb-1 text-xs font-semibold text-white transition-colors hover:border-white whitespace-nowrap shrink-0"
                   >
                     Ver lookbook en movimiento
                   </a>
@@ -206,11 +206,11 @@ export function Storefront({
       >
         <div className="flex flex-col gap-6 border-b border-[var(--brand-tint-border)] pb-8 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-xs font-medium text-[var(--brand-primary)]">
+            <p className="text-xs font-semibold text-[var(--brand-primary)]">
               Catálogo disponible · {publishedGarments.length} prendas · {appearance.shippingSummary}
             </p>
             <h2 className="mt-2 font-editorial text-4xl font-medium text-[#171216]">
-              Colección <em className="font-normal italic text-[var(--brand-primary)]">de temporada</em>
+              Colección <em className="font-normal italic text-brand-gradient">de temporada</em>
             </h2>
           </div>
 
@@ -242,9 +242,9 @@ export function Storefront({
             <button
               type="button"
               onClick={onToggleEditMode}
-              className={`inline-flex h-10 items-center gap-2 border px-4 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex h-10 items-center gap-2 border px-4 text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
                 editMode
-                  ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white'
+                  ? 'btn-brand-gradient border-transparent'
                   : 'border-[var(--brand-tint-border)] bg-[var(--brand-tint)] text-[#171216] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]'
               }`}
             >
@@ -259,7 +259,7 @@ export function Storefront({
           <div
             role="tablist"
             aria-label="Filtrar prendas por categoría"
-            className="flex flex-wrap items-center gap-1 border border-[var(--brand-tint-border)] bg-[var(--brand-tint)] p-1"
+            className="bg-brand-silk flex flex-wrap items-center gap-1.5 border border-[var(--brand-tint-border)] p-1.5"
           >
             {CATEGORIES.map((category) => {
               const active = activeCategory === category;
@@ -272,10 +272,10 @@ export function Storefront({
                   aria-selected={active}
                   type="button"
                   onClick={() => setActiveCategory(category)}
-                  className={`h-9 px-4 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  className={`h-9 px-4 text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
                     active
-                      ? 'bg-[var(--brand-primary)] text-white shadow-xs'
-                      : 'text-[#5C5158] hover:text-[var(--brand-primary)]'
+                      ? 'btn-brand-gradient'
+                      : 'text-[#52464D] hover:bg-white/80 hover:text-[var(--brand-primary)]'
                   }`}
                 >
                   {label}
@@ -345,7 +345,7 @@ export function Storefront({
                   onClick={() => onSelectGarment(garment)}
                   className="group cursor-pointer transition-transform duration-200 hover:-translate-y-0.5"
                 >
-                  <div className="relative overflow-hidden border border-transparent transition-colors duration-200 group-hover:border-[var(--brand-tint-border)]">
+                  <div className="card-brand-hover relative overflow-hidden border border-[var(--brand-tint-border)]/70 bg-[var(--brand-tint)]/40 group-hover:border-[var(--brand-primary)]">
                     <MediaFrame
                       media={primaryMedia}
                       hoverPlayVideo={secondaryVideo}
@@ -367,10 +367,10 @@ export function Storefront({
                           onToggleWishlist(garment.id);
                         }}
                         aria-label={isWishlisted ? 'Quitar de guardados' : 'Guardar prenda'}
-                        className={`absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center transition-colors ${
+                        className={`absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center transition-all ${
                           isWishlisted
-                            ? 'bg-[var(--brand-primary)] text-white shadow-sm'
-                            : 'bg-white/90 text-[#171216] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-[var(--brand-primary)]'
+                            ? 'btn-brand-gradient'
+                            : 'bg-white/92 text-[#171216] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-[var(--brand-primary)]'
                         }`}
                       >
                         <Heart className={`h-4 w-4 ${isWishlisted ? 'fill-current' : ''}`} />
@@ -379,7 +379,7 @@ export function Storefront({
 
                     {/* Quick-Add Size Bar on Hover */}
                     {!editMode && availableSizes.length > 0 && (
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 translate-y-2 border-t border-[var(--brand-tint-border)] bg-white/95 px-3 py-2.5 opacity-0 backdrop-blur-xs transition-all duration-200 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100">
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 translate-y-2 border-t border-[var(--brand-tint-border)] bg-white/96 px-3 py-2.5 opacity-0 backdrop-blur-xs transition-all duration-200 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100">
                         <p className="text-[10px] font-semibold text-[var(--brand-primary)]">
                           Añadir rápido por talla
                         </p>
@@ -392,10 +392,10 @@ export function Storefront({
                                 type="button"
                                 disabled={disabled}
                                 onClick={(e) => handleQuickAddSize(e, garment, row.size)}
-                                className={`h-8 flex-1 border text-[11px] font-medium transition-colors ${
+                                className={`h-8 flex-1 border text-[11px] font-semibold transition-colors ${
                                   disabled
                                     ? 'cursor-not-allowed border-[#E6E6E2] text-[#B8B8B2] line-through'
-                                    : 'border-[var(--brand-tint-border)] bg-white text-[#171216] hover:border-[var(--brand-primary)] hover:bg-[var(--brand-primary)] hover:text-white'
+                                    : 'border-[var(--brand-tint-border)] bg-[var(--brand-tint)]/45 text-[#171216] hover:border-[var(--brand-primary)] hover:bg-[var(--brand-primary)] hover:text-white'
                                 }`}
                               >
                                 {row.size}
@@ -470,7 +470,7 @@ export function Storefront({
       {/* Section 3: Lookbook en Movimiento & Boutique */}
       <section
         id="lookbook"
-        className="border-t border-[var(--brand-tint-border)] bg-[var(--brand-tint)]"
+        className="bg-brand-editorial-band border-t border-[var(--brand-tint-border)]"
       >
         <div className="mx-auto grid max-w-[1380px] grid-cols-1 items-stretch gap-10 px-6 py-16 sm:py-24 lg:grid-cols-12 lg:px-10">
           {/* Left: Lookbook Motion Showcase */}
@@ -487,7 +487,7 @@ export function Storefront({
               </p>
             </div>
 
-            <div className="mt-8 overflow-hidden border border-[var(--brand-tint-border)] bg-white">
+            <div className="mt-8 overflow-hidden border border-[var(--brand-tint-border)] bg-white p-2 shadow-sm">
               <MediaFrame
                 media={appearance.lookbookMedia}
                 aspectClassName="aspect-[4/3]"
@@ -503,7 +503,7 @@ export function Storefront({
               <button
                 type="button"
                 onClick={() => onOpenAdminTab('video')}
-                className="inline-flex h-11 items-center gap-2 bg-[var(--brand-primary)] px-5 text-xs font-semibold text-white transition-colors hover:bg-[var(--brand-primary-hover)] whitespace-nowrap shrink-0"
+                className="btn-brand-gradient inline-flex h-11 items-center gap-2 px-5 text-xs font-semibold whitespace-nowrap shrink-0"
               >
                 <Film className="h-4 w-4" />
                 <span>Crear video con tus prendas</span>
@@ -511,7 +511,7 @@ export function Storefront({
               <button
                 type="button"
                 onClick={() => onOpenAdminTab('inventory')}
-                className="inline-flex h-11 items-center gap-2 border border-[var(--brand-primary)] bg-white px-5 text-xs font-medium text-[var(--brand-primary)] transition-colors hover:bg-[var(--brand-primary)] hover:text-white whitespace-nowrap shrink-0"
+                className="inline-flex h-11 items-center gap-2 border border-[var(--brand-primary)] bg-white px-5 text-xs font-semibold text-[var(--brand-primary)] transition-colors hover:bg-[var(--brand-primary)] hover:text-white whitespace-nowrap shrink-0"
               >
                 <SlidersHorizontal className="h-4 w-4" />
                 <span>Gestionar inventario</span>
@@ -524,7 +524,7 @@ export function Storefront({
             id="boutique"
             className="flex flex-col justify-between border-t border-[var(--brand-tint-border)] pt-10 lg:col-span-6 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0"
           >
-            <div className="overflow-hidden border border-[var(--brand-tint-border)] bg-white">
+            <div className="overflow-hidden border border-[var(--brand-tint-border)] bg-white p-2 shadow-sm">
               <MediaFrame
                 media={appearance.atelierMedia}
                 aspectClassName="aspect-[4/3]"
@@ -572,11 +572,11 @@ export function Storefront({
                 }}
                 className="mt-5"
               >
-                <p className="text-xs font-medium text-[#171216]">
+                <p className="text-xs font-semibold text-[#171216]">
                   Recibe aviso cuando lleguen novedades y reposiciones
                 </p>
                 {appointmentSubmitted ? (
-                  <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--brand-primary)]">
+                  <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-primary)]">
                     <Check className="h-4 w-4" />
                     <span>¡Apuntada! Te avisaremos con las próximas novedades de la tienda.</span>
                   </p>
@@ -593,7 +593,7 @@ export function Storefront({
                     />
                     <button
                       type="submit"
-                      className="h-10 bg-[var(--brand-primary)] px-4 text-xs font-semibold text-white transition-colors hover:bg-[var(--brand-primary-hover)] whitespace-nowrap shrink-0"
+                      className="btn-brand-gradient h-10 px-5 text-xs font-semibold whitespace-nowrap shrink-0"
                     >
                       Avisarme
                     </button>
@@ -607,17 +607,18 @@ export function Storefront({
       </section>
 
       {/* Section 4: Rich Colored-Dark Editorial Footer */}
-      <footer className="border-t-2 border-[var(--brand-primary)] bg-[var(--brand-dark)] text-white">
+      <footer className="bg-[var(--brand-dark)] text-white">
+        <div aria-hidden="true" className="h-1 w-full bg-brand-stripe" />
         <div className="mx-auto max-w-[1380px] px-6 py-14 lg:px-10">
           <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
             <div className="md:col-span-5">
               <p className="font-editorial text-2xl font-semibold text-white">
                 {appearance.brandName}
               </p>
-              <p className="mt-3 max-w-sm text-xs leading-relaxed text-white/75">
+              <p className="mt-3 max-w-sm text-xs leading-relaxed text-white/78">
                 {seo.metaDescription}
               </p>
-              <p className="mt-4 text-xs text-white/85">
+              <p className="mt-4 text-xs text-white/88">
                 {appearance.footerAddress} · {appearance.footerPhone}
               </p>
               {appearance.businessHours && (
@@ -626,7 +627,7 @@ export function Storefront({
             </div>
 
             <div className="md:col-span-3">
-              <p className="text-xs font-semibold text-[#FFD6CC]">Gestión de tienda</p>
+              <p className="text-xs font-semibold text-[var(--brand-light-accent)]">Gestión de tienda</p>
               <ul className="mt-3 space-y-2.5 text-xs text-white/75">
                 <li>
                   <button
@@ -668,7 +669,7 @@ export function Storefront({
             </div>
 
             <div className="md:col-span-4">
-              <p className="text-xs font-semibold text-[#FFD6CC]">Plataformas y contacto</p>
+              <p className="text-xs font-semibold text-[var(--brand-light-accent)]">Plataformas y contacto</p>
               <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/75">
                 {seo.instagramUrl && (
                   <a

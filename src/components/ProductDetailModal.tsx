@@ -125,7 +125,7 @@ export function ProductDetailModal({
           </button>
 
           {/* Left: Interactive Photo & Video Gallery */}
-          <div className="bg-[var(--brand-tint)] p-4 sm:p-6 lg:col-span-7">
+          <div className="bg-brand-silk p-4 sm:p-6 lg:col-span-7">
             <MediaFrame
               media={activeMedia}
               aspectClassName="aspect-[3/4]"
@@ -234,10 +234,10 @@ export function ProductDetailModal({
               <p className="mt-4 text-sm leading-relaxed text-[#454542]">{garment.description}</p>
 
               {/* Visual Color Swatches */}
-              <div className="mt-6 border-t border-[#E6E6E2] pt-5">
+              <div className="mt-6 border-t border-[var(--brand-tint-border)] pt-5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-[#111111]">Color</span>
-                  <span className="text-[#686865]">{selectedColor}</span>
+                  <span className="font-semibold text-[#171216]">Color</span>
+                  <span className="font-medium text-[var(--brand-primary)]">{selectedColor}</span>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-3">
                   {garment.colors.map((color) => {
@@ -289,11 +289,11 @@ export function ProductDetailModal({
                         type="button"
                         disabled={soldOut}
                         onClick={() => setSelectedSize(row.size)}
-                        className={`flex h-11 items-center justify-center border text-xs font-medium transition-colors ${
+                        className={`flex h-11 items-center justify-center border text-xs font-semibold transition-all ${
                           soldOut
                             ? 'cursor-not-allowed border-[#E6E6E2] bg-[#F7F7F5] text-[#A3A39E] line-through'
                             : active
-                              ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white'
+                              ? 'btn-brand-gradient border-transparent'
                               : 'border-[var(--brand-tint-border)] bg-white text-[#171216] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]'
                         }`}
                       >
@@ -310,7 +310,7 @@ export function ProductDetailModal({
                   type="button"
                   disabled={selectedSizeStock <= 0}
                   onClick={handleAdd}
-                  className="flex h-12 flex-1 items-center justify-center gap-2 bg-[var(--brand-primary)] px-5 text-xs font-semibold text-white transition-colors hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:bg-[#B8B0B5] whitespace-nowrap"
+                  className="btn-brand-gradient flex h-12 flex-1 items-center justify-center gap-2 px-5 text-xs font-semibold disabled:cursor-not-allowed whitespace-nowrap"
                 >
                   {addedFeedback ? (
                     <>
@@ -327,9 +327,9 @@ export function ProductDetailModal({
                   type="button"
                   onClick={() => onToggleWishlist(garment.id)}
                   aria-label={isWishlisted ? 'Quitar de guardados' : 'Guardar prenda'}
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center border transition-colors ${
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center border transition-all ${
                     isWishlisted
-                      ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white'
+                      ? 'btn-brand-gradient border-transparent'
                       : 'border-[var(--brand-tint-border)] text-[#171216] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]'
                   }`}
                 >

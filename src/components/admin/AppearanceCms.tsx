@@ -154,7 +154,7 @@ export function AppearanceCms({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {THEME_PRESETS.map((preset) => {
             const isSelected = activeTheme.presetId === preset.id;
             return (
@@ -165,33 +165,45 @@ export function AppearanceCms({
                   onUpdateAppearance({ theme: preset.theme });
                   setFeedback(`Paleta "${preset.name}" aplicada a toda la tienda.`);
                 }}
-                className={`flex flex-col items-start border p-4 text-left transition-all ${
+                className={`flex flex-col items-start overflow-hidden border text-left transition-all ${
                   isSelected
-                    ? 'border-[var(--brand-primary)] bg-[var(--brand-tint)] shadow-xs'
+                    ? 'border-[var(--brand-primary)] bg-[var(--brand-tint)] shadow-sm'
                     : 'border-[#E6E6E2] bg-white hover:border-[var(--brand-primary)]'
                 }`}
               >
-                <div className="flex w-full items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className="h-5 w-5 rounded-full border border-black/10"
-                      style={{ backgroundColor: preset.theme.primaryColor }}
-                    />
-                    <span
-                      className="h-5 w-5 rounded-full border border-black/10"
-                      style={{ backgroundColor: preset.theme.secondaryColor }}
-                    />
-                    <span
-                      className="h-5 w-5 rounded-full border border-black/10"
-                      style={{ backgroundColor: preset.theme.darkSurface }}
-                    />
+                <div
+                  className="h-3 w-full"
+                  style={{
+                    background: `linear-gradient(90deg, ${preset.theme.primaryColor} 0%, ${preset.theme.secondaryColor} 100%)`,
+                  }}
+                />
+                <div className="w-full p-4">
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className="h-5 w-5 rounded-full border border-black/10"
+                        style={{ backgroundColor: preset.theme.primaryColor }}
+                      />
+                      <span
+                        className="h-5 w-5 rounded-full border border-black/10"
+                        style={{ backgroundColor: preset.theme.secondaryColor }}
+                      />
+                      <span
+                        className="h-5 w-5 rounded-full border border-black/10"
+                        style={{ backgroundColor: preset.theme.surfaceTint }}
+                      />
+                      <span
+                        className="h-5 w-5 rounded-full border border-black/10"
+                        style={{ backgroundColor: preset.theme.darkSurface }}
+                      />
+                    </div>
+                    {isSelected && <Check className="h-4 w-4 text-[var(--brand-primary)]" />}
                   </div>
-                  {isSelected && <Check className="h-4 w-4 text-[var(--brand-primary)]" />}
+                  <p className="mt-3 text-xs font-semibold text-[#171216]">{preset.name}</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-[#5C5158]">
+                    {preset.description}
+                  </p>
                 </div>
-                <p className="mt-3 text-xs font-semibold text-[#171216]">{preset.name}</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-[#5C5158]">
-                  {preset.description}
-                </p>
               </button>
             );
           })}

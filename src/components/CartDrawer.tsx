@@ -124,12 +124,13 @@ export function CartDrawer({
     >
       <aside
         aria-label="Bolsa de compra"
-        className="flex h-full w-full max-w-md flex-col border-l border-[#E6E6E2] bg-white shadow-2xl"
+        className="flex h-full w-full max-w-md flex-col border-l border-[var(--brand-tint-border)] bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-[#E6E6E2] px-6 py-5">
+        <div aria-hidden="true" className="h-[3.5px] w-full bg-brand-stripe" />
+        <div className="flex items-center justify-between border-b border-[var(--brand-tint-border)] px-6 py-5">
           <div>
-            <h2 className="font-editorial text-2xl font-medium text-[#111111]">
+            <h2 className="font-editorial text-2xl font-medium text-[#171216]">
               {step === 'bag' && 'Tu bolsa'}
               {step === 'checkout' && 'Finalizar pedido'}
               {step === 'confirmed' && 'Pedido confirmado'}
@@ -139,7 +140,7 @@ export function CartDrawer({
             type="button"
             onClick={handleClose}
             aria-label="Cerrar bolsa"
-            className="flex h-10 w-10 items-center justify-center text-[#686865] transition-colors hover:bg-[#F7F7F5] hover:text-[#111111]"
+            className="flex h-10 w-10 items-center justify-center text-[#5C5158] transition-colors hover:bg-[var(--brand-tint)] hover:text-[var(--brand-primary)]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -148,7 +149,7 @@ export function CartDrawer({
         {step === 'bag' && (
           <>
             {items.length > 0 && (
-              <div className="border-b border-[var(--brand-tint-border)] bg-[var(--brand-tint)] px-6 py-3 text-xs font-medium text-[#4C4248]">
+              <div className="bg-brand-silk border-b border-[var(--brand-tint-border)] px-6 py-3 text-xs font-medium text-[#4C4248]">
                 {remainingForFree === 0
                   ? 'Envío exprés gratuito aplicado a tu pedido.'
                   : `Añade ${formatCurrency(remainingForFree, currency)} más para disfrutar de envío exprés gratuito.`}
@@ -166,7 +167,7 @@ export function CartDrawer({
                   <button
                     type="button"
                     onClick={handleClose}
-                    className="mt-6 h-10 bg-[var(--brand-primary)] px-5 text-xs font-semibold text-white hover:bg-[var(--brand-primary-hover)]"
+                    className="btn-brand-gradient mt-6 h-10 px-5 text-xs font-semibold"
                   >
                     Seguir explorando
                   </button>
@@ -253,7 +254,7 @@ export function CartDrawer({
                 <button
                   type="button"
                   onClick={() => setStep('checkout')}
-                  className="mt-5 h-12 w-full bg-[var(--brand-primary)] text-xs font-semibold text-white transition-colors hover:bg-[var(--brand-primary-hover)]"
+                  className="btn-brand-gradient mt-5 h-12 w-full text-xs font-semibold"
                 >
                   Continuar al envío
                 </button>
@@ -406,7 +407,7 @@ export function CartDrawer({
                 </button>
                 <button
                   type="submit"
-                  className="h-11 flex-1 bg-[var(--brand-primary)] text-xs font-semibold text-white hover:bg-[var(--brand-primary-hover)]"
+                  className="btn-brand-gradient h-11 flex-1 text-xs font-semibold"
                 >
                   Confirmar pedido
                 </button>
@@ -418,7 +419,7 @@ export function CartDrawer({
         {step === 'confirmed' && confirmedOrder && (
           <div className="flex flex-1 flex-col justify-between px-6 py-8">
             <div>
-              <div className="flex h-11 w-11 items-center justify-center bg-[var(--brand-primary)] text-white">
+              <div className="btn-brand-gradient flex h-11 w-11 items-center justify-center">
                 <Check className="h-5 w-5" />
               </div>
               <p className="mt-5 font-mono text-xs text-[#686865]">
@@ -464,7 +465,7 @@ export function CartDrawer({
             <button
               type="button"
               onClick={handleClose}
-              className="h-12 w-full bg-[var(--brand-primary)] text-xs font-semibold text-white hover:bg-[var(--brand-primary-hover)]"
+              className="btn-brand-gradient h-12 w-full text-xs font-semibold"
             >
               Volver a la tienda
             </button>
