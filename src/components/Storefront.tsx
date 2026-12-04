@@ -20,6 +20,7 @@ import type {
   SiteAppearance,
 } from '../types/store';
 import { MediaFrame } from './MediaFrame';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface StorefrontProps {
   garments: Garment[];
@@ -182,6 +183,7 @@ export function Storefront({
                     <span>{appearance.heroCtaLabel}</span>
                     <ArrowRight className="h-4 w-4" />
                   </button>
+                  <PWAInstallButton brandName={appearance.brandName} variant="hero" />
                   <a
                     href="#lookbook"
                     onClick={(e) => {
@@ -664,6 +666,9 @@ export function Storefront({
                   >
                     Centro SEO y plataformas
                   </button>
+                </li>
+                <li>
+                  <PWAInstallButton brandName={appearance.brandName} variant="footer" />
                 </li>
               </ul>
             </div>

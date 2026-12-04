@@ -1,5 +1,6 @@
 import { ShoppingBag, ArrowLeft } from 'lucide-react';
 import type { MediaAsset } from '../types/store';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface NavbarProps {
   brandName: string;
@@ -95,6 +96,7 @@ export function Navbar({
           >
             Panel Admin
           </button>
+          <PWAInstallButton brandName={brandName} variant="nav" />
         </nav>
 
         {/* Zone 3: 1 Primary Action */}

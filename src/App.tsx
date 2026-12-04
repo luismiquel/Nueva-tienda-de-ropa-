@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CartDrawer } from './components/CartDrawer';
 import { Navbar } from './components/Navbar';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { QuickMediaReplaceModal } from './components/QuickMediaReplaceModal';
 import { Storefront } from './components/Storefront';
@@ -326,6 +327,8 @@ export default function App() {
           }
         }}
       />
+
+      <OfflineIndicator />
     </div>
   );
 }

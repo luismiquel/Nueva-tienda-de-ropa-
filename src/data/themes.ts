@@ -196,4 +196,9 @@ export function applyThemeToDocument(themeInput: SiteTheme): void {
   root.style.setProperty('--brand-glow', `rgba(${pr}, ${pg}, ${pb}, 0.32)`);
   root.style.setProperty('--brand-dark-scrim', `rgba(${dr}, ${dg}, ${db}, 0.88)`);
   root.style.setProperty('--brand-dark-scrim-mid', `rgba(${dr}, ${dg}, ${db}, 0.38)`);
+
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.setAttribute('content', theme.primaryColor);
+  }
 }
