@@ -20,13 +20,6 @@ const WISHLIST_KEY = 'vera_atelier_wishlist_v1';
 export default function App() {
   const {
     state,
-    authUser,
-    authReady,
-    isAdmin,
-    cloudSynced,
-    cloudError,
-    signInWithGoogle,
-    signOutUser,
     upsertGarment,
     duplicateGarment,
     toggleGarmentStatus,
@@ -223,15 +216,7 @@ export default function App() {
           wishlistIds={wishlistIds}
           onToggleWishlist={handleToggleWishlist}
           onQuickAddGarment={handleQuickAddGarment}
-          onToggleEditMode={() => {
-            if (!isAdmin) {
-              setAdminTab('appearance');
-              setActiveView('admin');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-              return;
-            }
-            setVisualEditMode((prev) => !prev);
-          }}
+          onToggleEditMode={() => setVisualEditMode((prev) => !prev)}
           onSelectGarment={(garment) => setSelectedGarmentId(garment.id)}
           onQuickEditHero={() => setQuickReplaceTarget({ kind: 'hero' })}
           onQuickEditLookbook={() => setQuickReplaceTarget({ kind: 'lookbook' })}
@@ -246,16 +231,6 @@ export default function App() {
           storeState={state}
           activeTab={adminTab}
           onChangeTab={setAdminTab}
-          authUser={authUser}
-          authReady={authReady}
-          isAdmin={isAdmin}
-          cloudSynced={cloudSynced}
-          cloudError={cloudError}
-          onSignIn={signInWithGoogle}
-          onSignOut={async () => {
-            setVisualEditMode(false);
-            await signOutUser();
-          }}
           garments={state.garments}
           orders={state.orders}
           appearance={state.appearance}
@@ -321,8 +296,6 @@ export default function App() {
         freeShippingThreshold={state.appearance.freeShippingThreshold}
         shippingCost={state.appearance.shippingCost}
         whatsappNumber={state.appearance.whatsappNumber}
-        authUser={authUser}
-        onSignIn={signInWithGoogle}
         onClose={() => setIsCartOpen(false)}
         onUpdateQty={handleUpdateCartQty}
         onRemoveItem={handleRemoveCartItem}

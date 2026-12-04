@@ -1,6 +1,5 @@
-import type { User } from 'firebase/auth';
-import { Check, LogIn, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Check, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { useState } from 'react';
 import { formatCurrency } from '../data/initialStore';
 import type { CartItem, OrderRecord, SeoConfig } from '../types/store';
 
@@ -12,8 +11,6 @@ interface CartDrawerProps {
   freeShippingThreshold: number;
   shippingCost: number;
   whatsappNumber?: string;
-  authUser: User | null;
-  onSignIn: () => Promise<User>;
   onClose: () => void;
   onUpdateQty: (itemId: string, delta: number) => void;
   onRemoveItem: (itemId: string) => void;
@@ -28,8 +25,6 @@ export function CartDrawer({
   freeShippingThreshold,
   shippingCost,
   whatsappNumber,
-  authUser,
-  onSignIn,
   onClose,
   onUpdateQty,
   onRemoveItem,
@@ -44,13 +39,6 @@ export function CartDrawer({
   const [shippingCity, setShippingCity] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'cod'>('card');
   const [formError, setFormError] = useState<string | null>(null);
-  const [signingIn, setSigningIn] = useState(false);
-
-  useEffect(() => {
-    if (!authUser) return;
-    setCustomerName((prev) => prev || authUser.displayName || '');
-    setCustomerEmail((prev) => prev || authUser.email || '');
-  }, [authUser]);
 
   if (!isOpen) return null;
 
@@ -68,26 +56,10 @@ export function CartDrawer({
     onClose();
   };
 
-  const handleGoogleCheckoutSignIn = async () => {
-    setSigningIn(true);
-    setFormError(null);
-    try {
-      await onSignIn();
-    } catch {
-      setFormError('No se pudo iniciar sesión con Google. También puedes hacer tu pedido por WhatsApp.');
-    } finally {
-      setSigningIn(false);
-    }
-  };
-
-  const handleSubmitOrder = async (e: React.FormEvent) => {
+  const handleSubmitOrder = (e: React.FormEvent) => {
     e.preventDefault();
     if (!customerName.trim() || !customerEmail.trim() || !shippingAddress.trim() || !shippingCity.trim()) {
       setFormError('Completa todos los campos obligatorios de envío.');
-      return;
-    }
-    if (!authUser) {
-      setFormError('Inicia sesión con Google para guardar tu pedido en la tienda, o envíalo directamente por WhatsApp.');
       return;
     }
     setFormError(null);
@@ -282,24 +254,8 @@ export function CartDrawer({
         )}
 
         {step === 'checkout' && (
-          <form onSubmit={(e) => void handleSubmitOrder(e)} className="flex flex-1 flex-col overflow-y-auto">
+          <form onSubmit={handleSubmitOrder} className="flex flex-1 flex-col overflow-y-auto">
             <div className="flex-1 space-y-4 px-6 py-6">
-              {!authUser && (
-                <div className="border border-[var(--brand-tint-border)] bg-[var(--brand-tint)] p-4">
-                  <p className="text-xs font-medium text-[#171216]">
-                    Identifícate para registrar tu pedido en la nube
-                  </p>
-                  <button
-                    type="button"
-                    disabled={signingIn}
-                    onClick={() => void handleGoogleCheckoutSignIn()}
-                    className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 bg-[var(--brand-primary)] px-4 text-xs font-semibold text-white hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
-                  >
-                    <LogIn className="h-3.5 w-3.5" />
-                    <span>{signingIn ? 'Conectando...' : 'Continuar con Google'}</span>
-                  </button>
-                </div>
-              )}
               <div>
                 <label className="block text-xs font-medium text-[#111111]">Nombre completo</label>
                 <input

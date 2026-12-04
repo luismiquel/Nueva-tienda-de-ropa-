@@ -1,20 +1,10 @@
-import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import type { MediaAsset, MediaKind } from '../types/store';
-import {
-  auth,
-  db,
-  handleFirestoreError,
-  isVerifiedAdminUser,
-  OperationType,
-} from './firebase';
 
 const DB_NAME = 'vera_atelier_media_db';
 const STORE_NAME = 'media_blobs';
 const DB_VERSION = 1;
-const MAX_CLOUD_DATA_URL_LENGTH = 420000;
 
 const objectUrlCache = new Map<string, string>();
-const cloudMediaCache = new Map<string, string>();
 
 function openMediaDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -122,57 +112,6 @@ export function detectMediaKindFromUrl(url: string): MediaKind {
   return 'image';
 }
 
-async function compressImageForCloud(
-  file: File
-): Promise<{ dataUrl: string; mimeType: 'image/jpeg' | 'image/webp' }> {
-  const objectUrl = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('No se pudo procesar la imagen seleccionada.'));
-      el.src = objectUrl;
-    });
-
-    const maxEdge = 1080;
-    const scale = Math.min(1, maxEdge / Math.max(img.width || 1, img.height || 1));
-    let width = Math.max(1, Math.round(img.width * scale));
-    let height = Math.max(1, Math.round(img.height * scale));
-
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      throw new Error('Tu navegador no permite optimizar la imagen.');
-    }
-
-    const mimeType: 'image/jpeg' | 'image/webp' = 'image/jpeg';
-    let quality = 0.82;
-    let dataUrl = '';
-
-    for (let attempt = 0; attempt < 5; attempt++) {
-      canvas.width = width;
-      canvas.height = height;
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, width, height);
-      ctx.drawImage(img, 0, 0, width, height);
-      dataUrl = canvas.toDataURL(mimeType, quality);
-      if (dataUrl.length <= MAX_CLOUD_DATA_URL_LENGTH) {
-        return { dataUrl, mimeType };
-      }
-      quality = Math.max(0.48, quality - 0.12);
-      width = Math.max(480, Math.round(width * 0.82));
-      height = Math.max(480, Math.round(height * 0.82));
-    }
-
-    if (dataUrl.length > MAX_CLOUD_DATA_URL_LENGTH) {
-      throw new Error('La imagen es demasiado pesada para sincronizar en el plan gratuito.');
-    }
-    return { dataUrl, mimeType };
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
-}
-
 export async function storeUploadedFile(file: File, altFallback: string): Promise<MediaAsset> {
   const kind = detectMediaKindFromFile(file);
   if (!kind) {
@@ -184,33 +123,6 @@ export async function storeUploadedFile(file: File, altFallback: string): Promis
   const blobKey = `blob_${id}`;
   const localUrl = await saveMediaBlob(blobKey, file);
   const cleanAlt = (altFallback || file.name.replace(/\.[^.]+$/, '')).slice(0, 240);
-
-  // If image & verified admin signed in, sync compressed photo to Firestore /media/{id} for ALL devices!
-  if (kind === 'image' && isVerifiedAdminUser(auth.currentUser)) {
-    const compressed = await compressImageForCloud(file);
-    const cloudMediaId = `img_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const mediaPath = `media/${cloudMediaId}`;
-    try {
-      await setDoc(doc(db, 'media', cloudMediaId), {
-        dataUrl: compressed.dataUrl,
-        mimeType: compressed.mimeType,
-        alt: cleanAlt,
-        createdAt: serverTimestamp(),
-      });
-      cloudMediaCache.set(cloudMediaId, compressed.dataUrl);
-      return {
-        id,
-        type: 'image',
-        url: compressed.dataUrl,
-        blobKey,
-        cloudMediaId,
-        alt: cleanAlt,
-        createdAt: new Date().toISOString(),
-      };
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, mediaPath);
-    }
-  }
 
   return {
     id,
@@ -241,36 +153,7 @@ export async function storeGeneratedVideoBlob(
   };
 }
 
-export async function getCloudMediaUrl(cloudMediaId: string): Promise<string | null> {
-  const cached = cloudMediaCache.get(cloudMediaId);
-  if (cached) return cached;
-
-  const mediaPath = `media/${cloudMediaId}`;
-  try {
-    const snap = await getDoc(doc(db, 'media', cloudMediaId));
-    if (!snap.exists()) return null;
-    const data = snap.data() as { dataUrl?: string };
-    if (typeof data.dataUrl === 'string' && data.dataUrl.length > 0) {
-      cloudMediaCache.set(cloudMediaId, data.dataUrl);
-      return data.dataUrl;
-    }
-    return null;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, mediaPath);
-  }
-}
-
 export async function hydrateMediaAsset(asset: MediaAsset): Promise<MediaAsset> {
-  if (asset.cloudMediaId) {
-    try {
-      const cloudUrl = await getCloudMediaUrl(asset.cloudMediaId);
-      if (cloudUrl) {
-        return { ...asset, url: cloudUrl };
-      }
-    } catch {
-      // Fall through to local blob or original URL
-    }
-  }
   if (!asset.blobKey) return asset;
   const resolved = await getMediaBlobUrl(asset.blobKey);
   if (!resolved) return asset;
