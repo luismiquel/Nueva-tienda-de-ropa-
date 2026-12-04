@@ -1,0 +1,6 @@
+{
+  "name": "Vera Atelier — Tienda de Moda y Estudio Visual",
+  "description": "Tienda de moda contemporánea con gestión visual de fotos y videos de prendas, estudio creador de lookbooks en video, panel administrativo de inventario y SEO multiplataforma.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
