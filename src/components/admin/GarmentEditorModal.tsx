@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { FASHION_COLOR_CATALOG } from '../../data/initialStore';
 import { detectMediaKindFromUrl, storeUploadedFile } from '../../lib/mediaStorage';
 import type {
   Garment,
@@ -142,8 +143,23 @@ export function GarmentEditorModal({
   const handleAddColor = () => {
     const trimmed = newColorName.trim();
     if (!trimmed) return;
-    setColors((prev) => [...prev, { name: trimmed, hex: newColorHex }]);
+    setColors((prev) => {
+      if (prev.length >= 12) return prev;
+      if (prev.some((c) => c.name.toLowerCase() === trimmed.toLowerCase())) return prev;
+      return [...prev, { name: trimmed, hex: newColorHex }];
+    });
     setNewColorName('');
+  };
+
+  const handleTogglePresetColor = (preset: GarmentColor) => {
+    setColors((prev) => {
+      const idx = prev.findIndex((c) => c.name.toLowerCase() === preset.name.toLowerCase());
+      if (idx >= 0) {
+        return prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev;
+      }
+      if (prev.length >= 12) return prev;
+      return [...prev, preset];
+    });
   };
 
   const handleRemoveColor = (index: number) => {
@@ -482,27 +498,34 @@ export function GarmentEditorModal({
               </div>
 
               {/* Visual Color Swatches Manager */}
-              <div>
-                <label className="block text-xs font-medium text-[#111111]">
-                  Colores disponibles (muestras reales)
-                </label>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
+              <div className="space-y-3 border border-[var(--brand-tint-border)] bg-[var(--brand-tint)]/45 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-xs font-semibold text-[#171216]">
+                    Colores disponibles en esta prenda
+                  </label>
+                  <span className="font-mono text-[11px] tabular-nums text-[#5C5158]">
+                    {colors.length} / 12 tonos
+                  </span>
+                </div>
+
+                {/* Selected Colors */}
+                <div className="flex flex-wrap items-center gap-2">
                   {colors.map((c, idx) => (
                     <div
                       key={`${c.name}-${idx}`}
-                      className="inline-flex items-center gap-2 border border-[#E6E6E2] bg-[#FAFAF8] px-2.5 py-1.5 text-xs"
+                      className="inline-flex items-center gap-2 border border-[var(--brand-tint-border)] bg-white px-2.5 py-1.5 text-xs"
                     >
                       <span
-                        className="h-3.5 w-3.5 rounded-full border border-[#D4D4CE]"
+                        className="h-3.5 w-3.5 rounded-full border border-black/15"
                         style={{ backgroundColor: c.hex }}
                       />
-                      <span className="text-[#111111]">{c.name}</span>
+                      <span className="font-medium text-[#171216]">{c.name}</span>
                       {colors.length > 1 && (
                         <button
                           type="button"
                           onClick={() => handleRemoveColor(idx)}
                           aria-label={`Quitar color ${c.name}`}
-                          className="text-[#686865] hover:text-red-700"
+                          className="text-[#5C5158] hover:text-red-700"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -510,25 +533,67 @@ export function GarmentEditorModal({
                     </div>
                   ))}
                 </div>
-                <div className="mt-2.5 flex items-center gap-2">
+
+                {/* 1-Click Quick Fashion Palette */}
+                <div>
+                  <p className="text-[11px] font-medium text-[#5C5158]">
+                    Paleta rápida (pulsa cualquier color para añadirlo o quitarlo):
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {FASHION_COLOR_CATALOG.map((preset) => {
+                      const active = colors.some(
+                        (c) => c.name.toLowerCase() === preset.name.toLowerCase()
+                      );
+                      return (
+                        <button
+                          key={preset.name}
+                          type="button"
+                          onClick={() => handleTogglePresetColor(preset)}
+                          title={preset.name}
+                          className={`inline-flex items-center gap-1.5 border px-2 py-1 text-[11px] transition-colors ${
+                            active
+                              ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] font-medium text-white'
+                              : 'border-[#E6E6E2] bg-white text-[#171216] hover:border-[var(--brand-primary)]'
+                          }`}
+                        >
+                          <span
+                            className="h-3 w-3 rounded-full border border-black/20 shrink-0"
+                            style={{ backgroundColor: preset.hex }}
+                          />
+                          <span>{preset.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Custom Color Picker */}
+                <div className="flex items-center gap-2 pt-1">
                   <input
                     type="color"
                     value={newColorHex}
                     onChange={(e) => setNewColorHex(e.target.value)}
-                    aria-label="Elegir tono del color"
+                    aria-label="Elegir tono personalizado"
                     className="h-9 w-11 cursor-pointer border border-[#E6E6E2] bg-white p-0.5"
                   />
                   <input
                     type="text"
                     value={newColorName}
                     onChange={(e) => setNewColorName(e.target.value)}
-                    placeholder="Nombre del tono (ej. Camel)"
-                    className="h-9 flex-1 border border-[#E6E6E2] px-3 text-xs focus:border-[#111111] focus:outline-none"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddColor();
+                      }
+                    }}
+                    placeholder="Otro tono personalizado (ej. Turquesa, Dorado...)"
+                    className="h-9 flex-1 border border-[#E6E6E2] bg-white px-3 text-xs focus:border-[var(--brand-primary)] focus:outline-none"
                   />
                   <button
                     type="button"
+                    disabled={colors.length >= 12}
                     onClick={handleAddColor}
-                    className="h-9 border border-[#E6E6E2] px-3.5 text-xs font-medium text-[#111111] hover:border-[#111111] whitespace-nowrap"
+                    className="h-9 bg-[var(--brand-primary)] px-3.5 text-xs font-semibold text-white hover:bg-[var(--brand-primary-hover)] disabled:opacity-50 whitespace-nowrap"
                   >
                     Añadir tono
                   </button>

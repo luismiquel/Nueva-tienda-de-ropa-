@@ -444,15 +444,19 @@ export function Storefront({
 
                     {/* Visual Color Swatches */}
                     {garment.colors.length > 0 && (
-                      <div className="mt-2.5 flex items-center gap-1.5">
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                         {garment.colors.map((color) => (
                           <span
                             key={color.name}
                             title={color.name}
-                            className="h-3.5 w-3.5 rounded-full border border-[#D4C5CD]"
+                            className="h-4 w-4 rounded-full border border-[#D4C5CD] shadow-2xs"
                             style={{ backgroundColor: color.hex }}
                           />
                         ))}
+                        <span className="ml-1 text-[11px] text-[#5C5158]">
+                          {garment.colors.length}{' '}
+                          {garment.colors.length === 1 ? 'color' : 'colores'}
+                        </span>
                       </div>
                     )}
                   </div>

@@ -41,9 +41,18 @@ import type {
 const STORAGE_KEY = 'vera_boutique_store_v2';
 
 function migrateGarment(raw: Garment): Garment {
-  const colors = Array.isArray(raw.colors)
+  const normalizedColors = Array.isArray(raw.colors)
     ? raw.colors.map((c: string | GarmentColor) => normalizeGarmentColor(c))
     : [{ name: 'Único', hex: '#8E8B82' }];
+
+  const defaultMatch = INITIAL_STORE_STATE.garments.find((g) => g.id === raw.id);
+  const isUntouchedLegacyDefault =
+    Boolean(defaultMatch) &&
+    normalizedColors.length <= 2 &&
+    typeof raw.updatedAt === 'string' &&
+    raw.updatedAt.startsWith('2026-12-03');
+
+  const colors = isUntouchedLegacyDefault && defaultMatch ? defaultMatch.colors : normalizedColors;
 
   const details =
     Array.isArray(raw.details) && raw.details.length > 0

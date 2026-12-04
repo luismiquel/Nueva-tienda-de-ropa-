@@ -15,6 +15,25 @@ export const ASSET_PATHS = {
   boutiqueInterior: '/src/assets/images/boutique_tienda_ropa_mujer_1796407055071.jpg',
 } as const;
 
+export const FASHION_COLOR_CATALOG: GarmentColor[] = [
+  { name: 'Negro', hex: '#141414' },
+  { name: 'Blanco', hex: '#F8F7F4' },
+  { name: 'Fucsia', hex: '#D81B60' },
+  { name: 'Rojo Pasarela', hex: '#D90429' },
+  { name: 'Coral', hex: '#FF5C35' },
+  { name: 'Rosa Palo', hex: '#E8A5B8' },
+  { name: 'Burdeos', hex: '#6E1423' },
+  { name: 'Azul Noche', hex: '#1B2A44' },
+  { name: 'Azul Cobalto', hex: '#1D4ED8' },
+  { name: 'Verde Esmeralda', hex: '#047857' },
+  { name: 'Lila Lavanda', hex: '#9D79D6' },
+  { name: 'Mostaza', hex: '#D99B26' },
+  { name: 'Champagne', hex: '#DFCBB2' },
+  { name: 'Camel', hex: '#B7936B' },
+  { name: 'Arena', hex: '#D8CEBC' },
+  { name: 'Perla', hex: '#CBC8C1' },
+];
+
 export const COLOR_SWATCH_PRESETS: Record<string, string> = {
   Piedra: '#C6BFA9',
   Grafito: '#3B3D40',
@@ -26,10 +45,19 @@ export const COLOR_SWATCH_PRESETS: Record<string, string> = {
   Negro: '#141414',
   Camel: '#B7936B',
   'Azul Noche': '#1B2A44',
+  'Azul Cobalto': '#1D4ED8',
   Perla: '#CBC8C1',
   Crema: '#F1ECE1',
   Champagne: '#DFCBB2',
   Blanco: '#F8F7F4',
+  Fucsia: '#D81B60',
+  'Rojo Pasarela': '#D90429',
+  Coral: '#FF5C35',
+  'Rosa Palo': '#E8A5B8',
+  Burdeos: '#6E1423',
+  'Verde Esmeralda': '#047857',
+  'Lila Lavanda': '#9D79D6',
+  Mostaza: '#D99B26',
 };
 
 export function normalizeGarmentColor(input: string | GarmentColor): GarmentColor {
@@ -62,6 +90,9 @@ export const INITIAL_GARMENTS: Garment[] = [
     care: 'Lavar en ciclo delicado a 30 °C. Planchar del revés con vapor suave.',
     colors: [
       { name: 'Azul Noche', hex: '#1B2A44' },
+      { name: 'Fucsia', hex: '#D81B60' },
+      { name: 'Rojo Pasarela', hex: '#D90429' },
+      { name: 'Verde Esmeralda', hex: '#047857' },
       { name: 'Obsidiana', hex: '#171717' },
     ],
     sizes: [
@@ -102,6 +133,9 @@ export const INITIAL_GARMENTS: Garment[] = [
     care: 'Limpieza en seco o lavado delicado en frío.',
     colors: [
       { name: 'Crema', hex: '#F1ECE1' },
+      { name: 'Fucsia', hex: '#D81B60' },
+      { name: 'Rosa Palo', hex: '#E8A5B8' },
+      { name: 'Azul Cobalto', hex: '#1D4ED8' },
       { name: 'Negro', hex: '#141414' },
     ],
     sizes: [
@@ -143,6 +177,9 @@ export const INITIAL_GARMENTS: Garment[] = [
     colors: [
       { name: 'Perla', hex: '#CBC8C1' },
       { name: 'Arena', hex: '#D8CEBC' },
+      { name: 'Coral', hex: '#FF5C35' },
+      { name: 'Azul Noche', hex: '#1B2A44' },
+      { name: 'Negro', hex: '#141414' },
     ],
     sizes: [
       { size: 'XS', stock: 2 },
@@ -183,6 +220,10 @@ export const INITIAL_GARMENTS: Garment[] = [
     colors: [
       { name: 'Blanco', hex: '#F8F7F4' },
       { name: 'Champagne', hex: '#DFCBB2' },
+      { name: 'Rosa Palo', hex: '#E8A5B8' },
+      { name: 'Coral', hex: '#FF5C35' },
+      { name: 'Lila Lavanda', hex: '#9D79D6' },
+      { name: 'Negro', hex: '#141414' },
     ],
     sizes: [
       { size: 'XS', stock: 5 },
@@ -222,6 +263,9 @@ export const INITIAL_GARMENTS: Garment[] = [
     care: 'Lavar a 30 °C en programa delicado. Planchar con vapor.',
     colors: [
       { name: 'Champagne', hex: '#DFCBB2' },
+      { name: 'Fucsia', hex: '#D81B60' },
+      { name: 'Verde Esmeralda', hex: '#047857' },
+      { name: 'Burdeos', hex: '#6E1423' },
       { name: 'Obsidiana', hex: '#171717' },
     ],
     sizes: [
@@ -263,6 +307,9 @@ export const INITIAL_GARMENTS: Garment[] = [
     care: 'Limpieza en seco suave. Vapor vertical ligero.',
     colors: [
       { name: 'Piedra', hex: '#C6BFA9' },
+      { name: 'Camel', hex: '#B7936B' },
+      { name: 'Rojo Pasarela', hex: '#D90429' },
+      { name: 'Azul Noche', hex: '#1B2A44' },
       { name: 'Grafito', hex: '#3B3D40' },
     ],
     sizes: [
@@ -303,6 +350,9 @@ export const INITIAL_GARMENTS: Garment[] = [
     care: 'Lavar en frío programa delicado o limpieza en seco.',
     colors: [
       { name: 'Obsidiana', hex: '#171717' },
+      { name: 'Rojo Pasarela', hex: '#D90429' },
+      { name: 'Fucsia', hex: '#D81B60' },
+      { name: 'Burdeos', hex: '#6E1423' },
       { name: 'Marfil', hex: '#EFECE3' },
     ],
     sizes: [
@@ -343,7 +393,10 @@ export const INITIAL_GARMENTS: Garment[] = [
     care: 'Limpieza en seco. Cepillar suavemente tras su uso.',
     colors: [
       { name: 'Marfil', hex: '#EFECE3' },
+      { name: 'Fucsia', hex: '#D81B60' },
+      { name: 'Azul Cobalto', hex: '#1D4ED8' },
       { name: 'Arena', hex: '#D8CEBC' },
+      { name: 'Negro', hex: '#141414' },
     ],
     sizes: [
       { size: 'XS', stock: 2 },
@@ -383,6 +436,10 @@ export const INITIAL_GARMENTS: Garment[] = [
     care: 'Lavar a mano en agua fría y secar en plano.',
     colors: [
       { name: 'Bruma', hex: '#918A81' },
+      { name: 'Coral', hex: '#FF5C35' },
+      { name: 'Lila Lavanda', hex: '#9D79D6' },
+      { name: 'Mostaza', hex: '#D99B26' },
+      { name: 'Rosa Palo', hex: '#E8A5B8' },
       { name: 'Carbón', hex: '#28282A' },
     ],
     sizes: [
