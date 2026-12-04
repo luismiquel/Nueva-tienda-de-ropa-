@@ -730,6 +730,9 @@ export function Storefront({
         </div>
       </footer>
 
+      {/* Always-reachable Floating Install App Button (auto-hides once installed) */}
+      <PWAInstallButton brandName={appearance.brandName} variant="floating" />
+
       {/* Vibrant Direct Floating WhatsApp Chat Button */}
       {appearance.whatsappNumber.replace(/\D/g, '') && (
         <a

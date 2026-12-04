@@ -68,6 +68,15 @@
         }
       }
     </script>
+    <!-- Capture native PWA beforeinstallprompt before React mounts -->
+    <script>
+      window.__deferredPWAInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__deferredPWAInstallPrompt = e;
+        window.dispatchEvent(new Event('pwa-install-available'));
+      });
+    </script>
   </head>
   <body class="bg-white text-[#111111] antialiased selection:bg-[#111111] selection:text-white">
     <div id="root"></div>

@@ -13,7 +13,7 @@ import { type DevicePlatform, usePWAInstall } from '../hooks/usePWAInstall';
 
 interface PWAInstallButtonProps {
   brandName?: string;
-  variant?: 'nav' | 'hero' | 'footer';
+  variant?: 'nav' | 'hero' | 'footer' | 'floating';
 }
 
 export function PWAInstallButton({
@@ -24,9 +24,10 @@ export function PWAInstallButton({
   const [showGuide, setShowGuide] = useState(false);
   const [guideTab, setGuideTab] = useState<DevicePlatform>(platform);
   const [installing, setInstalling] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
 
   // Automatically suppress once running as an installed standalone app
-  if (isInstalled) {
+  if (isInstalled || (variant === 'floating' && dismissed)) {
     return null;
   }
 
@@ -53,9 +54,10 @@ export function PWAInstallButton({
         type="button"
         onClick={() => void handleClick()}
         disabled={installing}
-        className="border-b-2 border-transparent py-1 font-medium text-[#52464D] transition-colors hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] whitespace-nowrap shrink-0"
+        className="inline-flex items-center gap-1.5 border-b-2 border-transparent py-1 font-semibold text-[var(--brand-primary)] transition-colors hover:border-[var(--brand-primary)] whitespace-nowrap shrink-0"
       >
-        Instalar App
+        <Download className="h-3.5 w-3.5" />
+        <span>Instalar App</span>
       </button>
     ) : variant === 'footer' ? (
       <button
@@ -67,12 +69,32 @@ export function PWAInstallButton({
         <Download className="h-3.5 w-3.5 text-[var(--brand-light-accent)]" />
         <span>Instalar como App (iOS, Android, PC)</span>
       </button>
+    ) : variant === 'floating' ? (
+      <div className="fixed bottom-5 left-5 z-30 inline-flex h-12 items-center overflow-hidden border border-[var(--brand-tint-border)] bg-white shadow-xl">
+        <button
+          type="button"
+          onClick={() => void handleClick()}
+          disabled={installing}
+          className="btn-brand-gradient inline-flex h-full items-center gap-2 px-4 text-xs font-semibold whitespace-nowrap"
+        >
+          <Download className="h-4 w-4 shrink-0" />
+          <span>{installing ? 'Instalando...' : 'Instalar App'}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setDismissed(true)}
+          aria-label="Ocultar botón de instalar app"
+          className="flex h-full w-9 items-center justify-center text-[#5C5158] transition-colors hover:bg-[var(--brand-tint)] hover:text-[var(--brand-primary)]"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
     ) : (
       <button
         type="button"
         onClick={() => void handleClick()}
         disabled={installing}
-        className="inline-flex h-12 items-center gap-2 border border-white/45 bg-white/14 px-5 text-xs font-semibold text-white backdrop-blur-xs transition-colors hover:border-white hover:bg-white/24 whitespace-nowrap shrink-0"
+        className="inline-flex h-12 items-center gap-2 bg-white px-5 text-xs font-semibold text-[var(--brand-primary)] shadow-lg transition-colors hover:bg-[var(--brand-tint)] whitespace-nowrap shrink-0"
       >
         <Download className="h-4 w-4" />
         <span>{installing ? 'Instalando...' : 'Instalar App'}</span>
